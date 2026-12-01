@@ -3217,6 +3217,7 @@ fn apply_localized_strings(window: &MainWindow, s: &LocalizedStrings) {
     target.set_fetching_metadata(SharedString::from(s.fetching_metadata));
     target.set_metadata_unavailable(SharedString::from(s.metadata_unavailable));
     target.set_queued_torrents_header(SharedString::from(s.queued_torrents_header));
+    target.set_http_realm_prefix(SharedString::from(s.http_realm_prefix));
     target.set_http_username_label(SharedString::from(s.http_username_label));
     target.set_http_username_placeholder(SharedString::from(s.http_username_placeholder));
     target.set_http_password_label(SharedString::from(s.http_password_label));
