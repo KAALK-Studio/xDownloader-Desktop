@@ -970,7 +970,7 @@ export component DownloadWorkspace inherits Rectangle {
                 if AppState.visible-items.length > 0 && AppState.layout-mode == 1 : ScrollView {
                     width: parent.width;
                     height: parent.height;
-                    viewport-width: self.width;
+                    content-width: self.width;
 
                     FlexboxLayout {
                         padding: AppTheme.space-3;
