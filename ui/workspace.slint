@@ -1,0 +1,1130 @@
+import { ListView, ScrollView } from "std-widgets.slint";
+import { DownloadRowData } from "types.slint";
+import { AppState, AppStrings, AppTheme } from "tokens.slint";
+import { AppIcons } from "icons.slint";
+import {
+    MiesCheckbox,
+    MiesIcon,
+    MiesIconButton,
+    MiesProgressBar,
+    MiesSecondaryButton,
+    MiesTextButton,
+    MiesTextField,
+} from "components.slint";
+
+component ContextMenuRow inherits Rectangle {
+    in property <string> label;
+    in property <string> icon-commands;
+    callback clicked();
+
+    height: 32px;
+    border-radius: AppTheme.radius-small;
+    background: touch.has-hover ? AppTheme.accent-container : transparent;
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: AppTheme.space-3;
+        padding-right: AppTheme.space-3;
+        spacing: AppTheme.space-2;
+
+        if !AppTheme.is-rtl : Rectangle {
+            width: 15px;
+            MiesIcon {
+                width: 15px;
+                height: 15px;
+                y: (parent.height - 15px) / 2;
+                commands: root.icon-commands;
+                tint: AppTheme.icon-secondary;
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.label;
+            color: AppTheme.text-primary;
+            font-size: 12.5px;
+            vertical-alignment: center;
+            horizontal-alignment: AppTheme.is-rtl ? right : left;
+        }
+        if AppTheme.is-rtl : Rectangle {
+            width: 15px;
+            MiesIcon {
+                width: 15px;
+                height: 15px;
+                y: (parent.height - 15px) / 2;
+                commands: root.icon-commands;
+                tint: AppTheme.icon-secondary;
+            }
+        }
+    }
+}
+
+component StatusBadge inherits Rectangle {
+    in property <int> status;
+    in property <string> label;
+    in property <bool> is-seeding;
+
+    property <color> badge-color: (status == 0 || is-seeding) ? AppTheme.accent : (status == 5 ? AppTheme.text-primary : AppTheme.text-secondary);
+    property <string> badge-icon: status == 0 ? AppIcons.download : (status == 1 ? AppIcons.pause : (status == 2 ? AppIcons.stop : (status == 3 ? AppIcons.clock : (status == 4 ? AppIcons.check : AppIcons.alert-circle))));
+
+    height: 20px;
+    width: badge-row.preferred-width + 12px;
+    border-radius: AppTheme.radius-small;
+    border-width: AppTheme.border-width;
+    border-color: AppTheme.divider;
+    background: AppTheme.surface;
+
+    badge-row := HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        spacing: 4px;
+        alignment: center;
+
+        if !AppTheme.is-rtl : Rectangle {
+            width: 11px;
+            MiesIcon {
+                width: 11px;
+                height: 11px;
+                y: (parent.height - 11px) / 2;
+                commands: root.badge-icon;
+                tint: root.badge-color;
+            }
+        }
+        Text {
+            text: root.label;
+            color: root.badge-color;
+            font-size: 11px;
+            vertical-alignment: center;
+        }
+        if AppTheme.is-rtl : Rectangle {
+            width: 11px;
+            MiesIcon {
+                width: 11px;
+                height: 11px;
+                y: (parent.height - 11px) / 2;
+                commands: root.badge-icon;
+                tint: root.badge-color;
+            }
+        }
+    }
+}
+
+component DownloadListRow inherits Rectangle {
+    in property <DownloadRowData> item;
+    in property <bool> selection-mode;
+
+    property <string> item-icon: item.icon-kind == 1 ? AppIcons.magnet : (item.icon-kind == 2 ? AppIcons.layers : (item.icon-kind == 3 ? AppIcons.file-archive : (item.icon-kind == 4 ? AppIcons.file-video : (item.icon-kind == 5 ? AppIcons.file-text : AppIcons.file-package))));
+    property <color> progress-color: (item.status == 0 || item.is-seeding) ? AppTheme.accent : (item.status == 4 ? AppTheme.text-primary : (item.status == 5 || item.status == 1 ? AppTheme.text-secondary : AppTheme.text-tertiary));
+    property <bool> show-quick-action: item.status != 4 || item.is-torrent-or-magnet;
+    property <string> quick-action-icon: (item.status == 4 && item.is-seeding) ? AppIcons.stop : (item.status == 4 ? AppIcons.play : (item.status == 0 ? AppIcons.stop : (item.status == 5 ? AppIcons.refresh : AppIcons.play)));
+
+    height: 76px;
+    background: item.selected ? AppTheme.selected-surface : (body-touch.has-hover ? AppTheme.surface.with-alpha(0.45) : transparent);
+
+    ctx-popup := PopupWindow {
+        close-policy: close-on-click-outside;
+        width: 210px;
+        x: AppTheme.is-rtl ? 8px : Math.max(8px, root.width - 218px);
+        y: 52px;
+
+        Rectangle {
+            border-radius: AppTheme.radius-button;
+            border-width: AppTheme.border-width;
+            border-color: AppTheme.border;
+            background: AppTheme.surface-elevated;
+
+            VerticalLayout {
+                padding: AppTheme.space-1;
+                spacing: 1px;
+
+                ContextMenuRow {
+                    label: AppStrings.details;
+                    icon-commands: AppIcons.info;
+                    clicked => { ctx-popup.close(); AppState.click-item(root.item.id); }
+                }
+                if root.show-quick-action && root.item.status == 4 && root.item.is-torrent-or-magnet : ContextMenuRow {
+                    label: root.item.is-seeding ? AppStrings.stop-seeding : AppStrings.start-seeding;
+                    icon-commands: root.item.is-seeding ? AppIcons.stop : AppIcons.play;
+                    clicked => {
+                        ctx-popup.close();
+                        if (root.item.is-seeding) { AppState.stop-item(root.item.id); } else { AppState.toggle-item-status(root.item.id); }
+                    }
+                }
+                if root.show-quick-action && root.item.status == 0 : ContextMenuRow {
+                    label: AppStrings.pause;
+                    icon-commands: AppIcons.pause;
+                    clicked => { ctx-popup.close(); AppState.pause-item(root.item.id); }
+                }
+                if root.show-quick-action && root.item.status == 0 : ContextMenuRow {
+                    label: AppStrings.stop;
+                    icon-commands: AppIcons.stop;
+                    clicked => { ctx-popup.close(); AppState.stop-item(root.item.id); }
+                }
+                if root.show-quick-action && root.item.status != 0 && root.item.status != 4 : ContextMenuRow {
+                    label: root.item.status == 5 ? AppStrings.retry : AppStrings.start;
+                    icon-commands: root.item.status == 5 ? AppIcons.refresh : AppIcons.play;
+                    clicked => { ctx-popup.close(); AppState.toggle-item-status(root.item.id); }
+                }
+                if root.show-quick-action && root.item.status == 1 : ContextMenuRow {
+                    label: AppStrings.stop;
+                    icon-commands: AppIcons.stop;
+                    clicked => { ctx-popup.close(); AppState.stop-item(root.item.id); }
+                }
+                if root.show-quick-action : ContextMenuRow {
+                    label: AppStrings.force-start;
+                    icon-commands: AppIcons.zap;
+                    clicked => { ctx-popup.close(); AppState.force-start-item(root.item.id); }
+                }
+                ContextMenuRow {
+                    label: AppStrings.open-folder;
+                    icon-commands: AppIcons.folder;
+                    clicked => { ctx-popup.close(); AppState.open-item-folder(root.item.id); }
+                }
+                ContextMenuRow {
+                    label: AppStrings.set-location;
+                    icon-commands: AppIcons.folder;
+                    clicked => { ctx-popup.close(); AppState.open-change-location-item(root.item.id); }
+                }
+                ContextMenuRow {
+                    label: AppStrings.redownload;
+                    icon-commands: AppIcons.rotate-ccw;
+                    clicked => { ctx-popup.close(); AppState.redownload-item(root.item.id); }
+                }
+                if root.item.is-torrent-or-magnet : ContextMenuRow {
+                    label: AppStrings.force-recheck;
+                    icon-commands: AppIcons.shield-check;
+                    clicked => { ctx-popup.close(); AppState.force-recheck-item(root.item.id); }
+                }
+                if root.item.is-torrent-or-magnet : ContextMenuRow {
+                    label: AppStrings.edit-trackers;
+                    icon-commands: AppIcons.edit-trackers;
+                    clicked => { ctx-popup.close(); AppState.open-edit-trackers-item(root.item.id); }
+                }
+                Rectangle { height: 1px; background: AppTheme.border; }
+                ContextMenuRow {
+                    label: AppStrings.move-to-top;
+                    icon-commands: AppIcons.move-to-top;
+                    clicked => { ctx-popup.close(); AppState.move-item-top(root.item.id); }
+                }
+                ContextMenuRow {
+                    label: AppStrings.move-to-bottom;
+                    icon-commands: AppIcons.move-to-bottom;
+                    clicked => { ctx-popup.close(); AppState.move-item-bottom(root.item.id); }
+                }
+                ContextMenuRow {
+                    label: root.item.selected ? AppStrings.deselect : AppStrings.select;
+                    icon-commands: AppIcons.check;
+                    clicked => { ctx-popup.close(); AppState.toggle-select-item(root.item.id); }
+                }
+                Rectangle { height: 1px; background: AppTheme.border; }
+                ContextMenuRow {
+                    label: AppStrings.remove;
+                    icon-commands: AppIcons.trash;
+                    clicked => { ctx-popup.close(); AppState.remove-item(root.item.id); }
+                }
+                ContextMenuRow {
+                    label: AppStrings.delete-files;
+                    icon-commands: AppIcons.trash-files;
+                    clicked => { ctx-popup.close(); AppState.delete-files-item(root.item.id); }
+                }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: AppTheme.space-1;
+        padding-right: AppTheme.space-1;
+        spacing: AppTheme.space-1;
+
+        // Leading reorder up/down grip buttons (desktop equivalent of touch drag grip)
+        if !AppTheme.is-rtl : VerticalLayout {
+            width: 24px;
+            alignment: center;
+            spacing: 2px;
+            MiesIconButton {
+                icon-commands: AppIcons.chevron-up;
+                icon-size: 12px;
+                button-size: 24px;
+                clicked => { AppState.move-item-up(root.item.id); }
+            }
+            MiesIconButton {
+                icon-commands: AppIcons.chevron-down;
+                icon-size: 12px;
+                button-size: 24px;
+                clicked => { AppState.move-item-down(root.item.id); }
+            }
+        }
+
+        if AppTheme.is-rtl : HorizontalLayout {
+            spacing: 2px;
+            MiesIconButton {
+                y: (parent.height - self.height) / 2;
+                icon-commands: AppIcons.more-vertical;
+                filled-icon: true;
+                icon-size: 18px;
+                button-size: 36px;
+                clicked => { ctx-popup.show(); }
+            }
+            if root.show-quick-action : MiesIconButton {
+                y: (parent.height - self.height) / 2;
+                icon-commands: root.quick-action-icon;
+                has-custom-tint: true;
+                custom-tint: (root.item.status == 0 || root.item.is-seeding) ? AppTheme.accent : AppTheme.icon-primary;
+                icon-size: 17px;
+                button-size: 36px;
+                clicked => {
+                    if ((root.item.status == 4 && root.item.is-seeding) || root.item.status == 0) {
+                        AppState.stop-item(root.item.id);
+                    } else {
+                        AppState.toggle-item-status(root.item.id);
+                    }
+                }
+            }
+        }
+
+        // Main clickable row body
+        Rectangle {
+            horizontal-stretch: 1;
+            border-radius: AppTheme.radius-button;
+
+            body-touch := TouchArea {
+                mouse-cursor: pointer;
+                pointer-event(ev) => {
+                    if (ev.kind == PointerEventKind.up && ev.button == PointerEventButton.right) {
+                        ctx-popup.show();
+                    }
+                }
+                clicked => {
+                    if (root.selection-mode) {
+                        AppState.toggle-select-item(root.item.id);
+                    } else {
+                        AppState.click-item(root.item.id);
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                padding-left: AppTheme.space-1;
+                padding-right: AppTheme.space-1;
+                spacing: AppTheme.space-3;
+
+                // Icon or checkbox (LTR leading)
+                if !AppTheme.is-rtl : Rectangle {
+                    width: 36px;
+                    if root.selection-mode || root.item.selected : MiesCheckbox {
+                        x: 8px;
+                        y: (parent.height - self.height) / 2;
+                        checked: root.item.selected;
+                        toggled => { AppState.toggle-select-item(root.item.id); }
+                    }
+                    if !(root.selection-mode || root.item.selected) : Rectangle {
+                        width: 36px;
+                        height: 36px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: AppTheme.radius-button;
+                        border-width: AppTheme.border-width;
+                        border-color: AppTheme.border;
+                        background: AppTheme.surface;
+
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { AppState.enter-selection-item(root.item.id); }
+                        }
+
+                        MiesIcon {
+                            width: 17px;
+                            height: 17px;
+                            x: 9.5px;
+                            y: 9.5px;
+                            commands: root.item-icon;
+                            tint: AppTheme.icon-primary;
+                        }
+                    }
+                }
+
+                // Core Info & Progress
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 6px;
+
+                    HorizontalLayout {
+                        spacing: AppTheme.space-2;
+                        if AppTheme.is-rtl : StatusBadge {
+                            status: root.item.status;
+                            label: root.item.status-label;
+                            is-seeding: root.item.is-seeding;
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: root.item.file-name;
+                            color: AppTheme.text-primary;
+                            font-size: 13.5px;
+                            font-weight: 500;
+                            vertical-alignment: center;
+                            horizontal-alignment: AppTheme.is-rtl ? right : left;
+                            overflow: elide;
+                        }
+                        if !AppTheme.is-rtl : StatusBadge {
+                            status: root.item.status;
+                            label: root.item.status-label;
+                            is-seeding: root.item.is-seeding;
+                        }
+                    }
+
+                    MiesProgressBar {
+                        progress: root.item.progress;
+                        bar-color: root.progress-color;
+                        bar-height: 4px;
+                    }
+
+                    HorizontalLayout {
+                        spacing: AppTheme.space-2;
+                        if AppTheme.is-rtl : Text {
+                            text: root.item.percent-label;
+                            color: AppTheme.text-secondary;
+                            font-size: 11px;
+                            font-weight: 500;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: root.item.transfer-summary;
+                            color: (root.item.status == 4 && root.item.is-seeding) ? AppTheme.accent : (root.item.status == 5 ? AppTheme.text-primary : AppTheme.text-secondary);
+                            font-size: 12px;
+                            vertical-alignment: center;
+                            horizontal-alignment: AppTheme.is-rtl ? right : left;
+                            overflow: elide;
+                        }
+                        if !AppTheme.is-rtl : Text {
+                            text: root.item.percent-label;
+                            color: AppTheme.text-secondary;
+                            font-size: 11px;
+                            font-weight: 500;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+
+                // Icon or checkbox (RTL leading)
+                if AppTheme.is-rtl : Rectangle {
+                    width: 36px;
+                    if root.selection-mode || root.item.selected : MiesCheckbox {
+                        x: 8px;
+                        y: (parent.height - self.height) / 2;
+                        checked: root.item.selected;
+                        toggled => { AppState.toggle-select-item(root.item.id); }
+                    }
+                    if !(root.selection-mode || root.item.selected) : Rectangle {
+                        width: 36px;
+                        height: 36px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: AppTheme.radius-button;
+                        border-width: AppTheme.border-width;
+                        border-color: AppTheme.border;
+                        background: AppTheme.surface;
+
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { AppState.enter-selection-item(root.item.id); }
+                        }
+
+                        MiesIcon {
+                            width: 17px;
+                            height: 17px;
+                            x: 9.5px;
+                            y: 9.5px;
+                            commands: root.item-icon;
+                            tint: AppTheme.icon-primary;
+                        }
+                    }
+                }
+            }
+        }
+
+        if !AppTheme.is-rtl : HorizontalLayout {
+            spacing: 2px;
+            if root.show-quick-action : MiesIconButton {
+                y: (parent.height - self.height) / 2;
+                icon-commands: root.quick-action-icon;
+                has-custom-tint: true;
+                custom-tint: (root.item.status == 0 || root.item.is-seeding) ? AppTheme.accent : AppTheme.icon-primary;
+                icon-size: 17px;
+                button-size: 36px;
+                clicked => {
+                    if ((root.item.status == 4 && root.item.is-seeding) || root.item.status == 0) {
+                        AppState.stop-item(root.item.id);
+                    } else {
+                        AppState.toggle-item-status(root.item.id);
+                    }
+                }
+            }
+            MiesIconButton {
+                y: (parent.height - self.height) / 2;
+                icon-commands: AppIcons.more-vertical;
+                filled-icon: true;
+                icon-size: 18px;
+                button-size: 36px;
+                clicked => { ctx-popup.show(); }
+            }
+        }
+
+        if AppTheme.is-rtl : VerticalLayout {
+            width: 24px;
+            alignment: center;
+            spacing: 2px;
+            MiesIconButton {
+                icon-commands: AppIcons.chevron-up;
+                icon-size: 12px;
+                button-size: 24px;
+                clicked => { AppState.move-item-up(root.item.id); }
+            }
+            MiesIconButton {
+                icon-commands: AppIcons.chevron-down;
+                icon-size: 12px;
+                button-size: 24px;
+                clicked => { AppState.move-item-down(root.item.id); }
+            }
+        }
+    }
+}
+
+component DownloadGridCard inherits Rectangle {
+    in property <DownloadRowData> item;
+    in property <bool> selection-mode;
+
+    property <string> item-icon: item.icon-kind == 1 ? AppIcons.magnet : (item.icon-kind == 2 ? AppIcons.layers : (item.icon-kind == 3 ? AppIcons.file-archive : (item.icon-kind == 4 ? AppIcons.file-video : (item.icon-kind == 5 ? AppIcons.file-text : AppIcons.file-package))));
+    property <color> progress-color: (item.status == 0 || item.is-seeding) ? AppTheme.accent : (item.status == 4 ? AppTheme.text-primary : (item.status == 5 || item.status == 1 ? AppTheme.text-secondary : AppTheme.text-tertiary));
+    property <bool> show-quick-action: item.status != 4 || item.is-torrent-or-magnet;
+    property <string> quick-action-icon: (item.status == 4 && item.is-seeding) ? AppIcons.stop : (item.status == 4 ? AppIcons.play : (item.status == 0 ? AppIcons.stop : (item.status == 5 ? AppIcons.refresh : AppIcons.play)));
+
+    width: 264px;
+    height: 176px;
+    border-radius: AppTheme.radius-card;
+    border-width: AppTheme.border-width;
+    border-color: item.selected ? AppTheme.accent : AppTheme.border;
+    background: item.selected ? AppTheme.selected-surface : (card-touch.has-hover ? AppTheme.surface-elevated : AppTheme.surface);
+
+    card-ctx := PopupWindow {
+        close-policy: close-on-click-outside;
+        width: 200px;
+        x: 32px;
+        y: 36px;
+
+        Rectangle {
+            border-radius: AppTheme.radius-button;
+            border-width: AppTheme.border-width;
+            border-color: AppTheme.border;
+            background: AppTheme.surface-elevated;
+
+            VerticalLayout {
+                padding: AppTheme.space-1;
+                spacing: 1px;
+                ContextMenuRow {
+                    label: AppStrings.details;
+                    icon-commands: AppIcons.info;
+                    clicked => { card-ctx.close(); AppState.click-item(root.item.id); }
+                }
+                if root.show-quick-action : ContextMenuRow {
+                    label: AppStrings.force-start;
+                    icon-commands: AppIcons.zap;
+                    clicked => { card-ctx.close(); AppState.force-start-item(root.item.id); }
+                }
+                ContextMenuRow {
+                    label: AppStrings.open-folder;
+                    icon-commands: AppIcons.folder;
+                    clicked => { card-ctx.close(); AppState.open-item-folder(root.item.id); }
+                }
+                ContextMenuRow {
+                    label: AppStrings.set-location;
+                    icon-commands: AppIcons.folder;
+                    clicked => { card-ctx.close(); AppState.open-change-location-item(root.item.id); }
+                }
+                ContextMenuRow {
+                    label: AppStrings.redownload;
+                    icon-commands: AppIcons.rotate-ccw;
+                    clicked => { card-ctx.close(); AppState.redownload-item(root.item.id); }
+                }
+                ContextMenuRow {
+                    label: root.item.selected ? AppStrings.deselect : AppStrings.select;
+                    icon-commands: AppIcons.check;
+                    clicked => { card-ctx.close(); AppState.toggle-select-item(root.item.id); }
+                }
+                Rectangle { height: 1px; background: AppTheme.border; }
+                ContextMenuRow {
+                    label: AppStrings.remove;
+                    icon-commands: AppIcons.trash;
+                    clicked => { card-ctx.close(); AppState.remove-item(root.item.id); }
+                }
+                ContextMenuRow {
+                    label: AppStrings.delete-files;
+                    icon-commands: AppIcons.trash-files;
+                    clicked => { card-ctx.close(); AppState.delete-files-item(root.item.id); }
+                }
+            }
+        }
+    }
+
+    card-touch := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(ev) => {
+            if (ev.kind == PointerEventKind.up && ev.button == PointerEventButton.right) {
+                card-ctx.show();
+            }
+        }
+        clicked => {
+            if (root.selection-mode) {
+                AppState.toggle-select-item(root.item.id);
+            } else {
+                AppState.click-item(root.item.id);
+            }
+        }
+    }
+
+    VerticalLayout {
+        padding: AppTheme.space-3;
+        spacing: AppTheme.space-2;
+
+        HorizontalLayout {
+            spacing: AppTheme.space-2;
+            Rectangle {
+                width: 18px;
+                MiesIcon {
+                    width: 18px;
+                    height: 18px;
+                    y: (parent.height - 18px) / 2;
+                    commands: root.item-icon;
+                    tint: AppTheme.icon-primary;
+                }
+            }
+            StatusBadge {
+                status: root.item.status;
+                label: root.item.status-label;
+                is-seeding: root.item.is-seeding;
+            }
+            Rectangle { horizontal-stretch: 1; }
+            if root.selection-mode || root.item.selected : MiesCheckbox {
+                checked: root.item.selected;
+                toggled => { AppState.toggle-select-item(root.item.id); }
+            }
+        }
+
+        Text {
+            height: 36px;
+            text: root.item.file-name;
+            color: AppTheme.text-primary;
+            font-size: 13.5px;
+            font-weight: 500;
+            wrap: word-wrap;
+            overflow: elide;
+            horizontal-alignment: AppTheme.is-rtl ? right : left;
+        }
+
+        MiesProgressBar {
+            progress: root.item.progress;
+            bar-color: root.progress-color;
+            bar-height: 4px;
+        }
+
+        HorizontalLayout {
+            alignment: space-between;
+            Text {
+                text: root.item.downloaded-label + " / " + root.item.total-label;
+                color: AppTheme.text-secondary;
+                font-size: 11px;
+                overflow: elide;
+            }
+            Text {
+                text: root.item.percent-label;
+                color: AppTheme.text-primary;
+                font-size: 11px;
+                font-weight: 500;
+            }
+        }
+
+        Rectangle { height: 1px; background: AppTheme.border; }
+
+        HorizontalLayout {
+            spacing: 2px;
+            Text {
+                horizontal-stretch: 1;
+                text: root.item.grid-status-summary;
+                color: root.item.is-seeding ? AppTheme.accent : (root.item.status == 5 ? AppTheme.text-primary : AppTheme.text-tertiary);
+                font-size: 11px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if root.show-quick-action : MiesIconButton {
+                icon-commands: root.quick-action-icon;
+                icon-size: 15px;
+                button-size: 28px;
+                clicked => {
+                    if ((root.item.status == 4 && root.item.is-seeding) || root.item.status == 0) {
+                        AppState.stop-item(root.item.id);
+                    } else {
+                        AppState.toggle-item-status(root.item.id);
+                    }
+                }
+            }
+            MiesIconButton {
+                icon-commands: AppIcons.more-vertical;
+                filled-icon: true;
+                icon-size: 16px;
+                button-size: 28px;
+                clicked => { card-ctx.show(); }
+            }
+        }
+    }
+}
+
+component WorkspaceFilterChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected;
+    callback clicked();
+
+    height: 32px;
+    horizontal-stretch: 1;
+    border-radius: AppTheme.radius-button;
+    border-width: AppTheme.border-width;
+    border-color: selected ? AppTheme.accent : AppTheme.border;
+    background: selected ? AppTheme.accent-container : (touch.has-hover ? AppTheme.surface-elevated : AppTheme.surface);
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    Text {
+        width: parent.width - 8px;
+        x: 4px;
+        height: parent.height;
+        text: root.label;
+        color: root.selected ? AppTheme.text-primary : AppTheme.text-secondary;
+        font-size: 11px;
+        font-weight: root.selected ? 500 : 400;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+export component DownloadWorkspace inherits Rectangle {
+    in property <bool> show-menu-button: false;
+    callback open-menu();
+
+    background: AppTheme.background;
+
+    TouchArea {
+        pointer-event(ev) => {
+            if (ev.kind == PointerEventKind.down) {
+                AppState.workspace-interacted();
+            }
+        }
+    }
+
+    // 8px outer margin around 9px rounded Workspace container
+    Rectangle {
+        x: AppTheme.space-2;
+        y: AppTheme.space-2;
+        width: parent.width - AppTheme.space-4;
+        height: parent.height - AppTheme.space-4;
+        border-radius: AppTheme.radius-panel;
+        border-width: AppTheme.border-width;
+        border-color: AppTheme.border;
+        background: AppTheme.surface-elevated;
+        clip: true;
+
+        VerticalLayout {
+            if AppState.search-active : VerticalLayout {
+                HorizontalLayout {
+                    padding: AppTheme.space-3;
+                    spacing: AppTheme.space-2;
+                    MiesTextField {
+                        horizontal-stretch: 1;
+                        text <=> AppState.search-query;
+                        placeholder: AppStrings.search-placeholder;
+                        icon-commands: AppIcons.search;
+                        edited(val) => { AppState.update-search-query(val); }
+                    }
+                    MiesIconButton {
+                        y: (parent.height - self.height) / 2;
+                        icon-commands: AppIcons.close;
+                        icon-size: 16px;
+                        button-size: 36px;
+                        clicked => { AppState.toggle-search(); }
+                    }
+                }
+                Rectangle { height: 1px; background: AppTheme.border; }
+            }
+
+            // Header + 5 equal-width filter boxes
+            VerticalLayout {
+                HorizontalLayout {
+                    height: 46px;
+                    padding-left: AppTheme.space-3;
+                    padding-right: AppTheme.space-3;
+                    spacing: AppTheme.space-2;
+
+                    if !AppState.show-ribbon && root.show-menu-button && !AppTheme.is-rtl : MiesIconButton {
+                        y: (parent.height - self.height) / 2;
+                        icon-commands: AppIcons.menu;
+                        icon-size: 18px;
+                        button-size: 36px;
+                        clicked => { root.open-menu(); }
+                    }
+
+                    if AppState.has-selection && !AppTheme.is-rtl : MiesIconButton {
+                        y: (parent.height - self.height) / 2;
+                        icon-commands: AppIcons.close;
+                        has-custom-tint: true;
+                        custom-tint: AppTheme.accent;
+                        icon-size: 16px;
+                        button-size: 32px;
+                        clicked => { AppState.clear-selection(); }
+                    }
+
+                    if AppTheme.is-rtl && AppState.visible-items.length > 0 : MiesTextButton {
+                        y: (parent.height - self.height) / 2;
+                        text: AppState.all-visible-selected ? AppStrings.clear : AppStrings.select-all;
+                        clicked => { AppState.toggle-select-all-visible(); }
+                    }
+
+                    if !AppTheme.is-rtl : Text {
+                        text: AppState.workspace-header-title;
+                        color: AppState.has-selection ? AppTheme.accent : AppTheme.text-primary;
+                        font-size: 15.5px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+
+                    Text {
+                        horizontal-stretch: 1;
+                        text: AppState.workspace-header-meta;
+                        color: AppTheme.text-secondary;
+                        font-size: 12px;
+                        vertical-alignment: center;
+                        horizontal-alignment: AppTheme.is-rtl ? right : left;
+                        overflow: elide;
+                    }
+
+                    if AppTheme.is-rtl : Text {
+                        text: AppState.workspace-header-title;
+                        color: AppState.has-selection ? AppTheme.accent : AppTheme.text-primary;
+                        font-size: 15.5px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+
+                    if !AppTheme.is-rtl && AppState.visible-items.length > 0 : MiesTextButton {
+                        y: (parent.height - self.height) / 2;
+                        text: AppState.all-visible-selected ? AppStrings.clear : AppStrings.select-all;
+                        clicked => { AppState.toggle-select-all-visible(); }
+                    }
+
+                    if AppState.has-selection && AppTheme.is-rtl : MiesIconButton {
+                        y: (parent.height - self.height) / 2;
+                        icon-commands: AppIcons.close;
+                        has-custom-tint: true;
+                        custom-tint: AppTheme.accent;
+                        icon-size: 16px;
+                        button-size: 32px;
+                        clicked => { AppState.clear-selection(); }
+                    }
+
+                    if !AppState.show-ribbon && root.show-menu-button && AppTheme.is-rtl : MiesIconButton {
+                        y: (parent.height - self.height) / 2;
+                        icon-commands: AppIcons.menu;
+                        icon-size: 18px;
+                        button-size: 36px;
+                        clicked => { root.open-menu(); }
+                    }
+                }
+
+                HorizontalLayout {
+                    padding-left: AppTheme.space-3;
+                    padding-right: AppTheme.space-3;
+                    padding-bottom: AppTheme.space-2;
+                    spacing: 6px;
+
+                    if !AppTheme.is-rtl : WorkspaceFilterChip {
+                        label: AppStrings.filter-all;
+                        selected: AppState.status-filter == 0;
+                        clicked => { AppState.select-status-filter(0); }
+                    }
+                    if !AppTheme.is-rtl : WorkspaceFilterChip {
+                        label: AppStrings.filter-active;
+                        selected: AppState.status-filter == 1;
+                        clicked => { AppState.select-status-filter(1); }
+                    }
+                    if !AppTheme.is-rtl : WorkspaceFilterChip {
+                        label: AppStrings.filter-paused;
+                        selected: AppState.status-filter == 2;
+                        clicked => { AppState.select-status-filter(2); }
+                    }
+                    if !AppTheme.is-rtl : WorkspaceFilterChip {
+                        label: AppStrings.filter-completed;
+                        selected: AppState.status-filter == 3;
+                        clicked => { AppState.select-status-filter(3); }
+                    }
+                    if !AppTheme.is-rtl : WorkspaceFilterChip {
+                        label: AppStrings.filter-failed;
+                        selected: AppState.status-filter == 4;
+                        clicked => { AppState.select-status-filter(4); }
+                    }
+
+                    if AppTheme.is-rtl : WorkspaceFilterChip {
+                        label: AppStrings.filter-failed;
+                        selected: AppState.status-filter == 4;
+                        clicked => { AppState.select-status-filter(4); }
+                    }
+                    if AppTheme.is-rtl : WorkspaceFilterChip {
+                        label: AppStrings.filter-completed;
+                        selected: AppState.status-filter == 3;
+                        clicked => { AppState.select-status-filter(3); }
+                    }
+                    if AppTheme.is-rtl : WorkspaceFilterChip {
+                        label: AppStrings.filter-paused;
+                        selected: AppState.status-filter == 2;
+                        clicked => { AppState.select-status-filter(2); }
+                    }
+                    if AppTheme.is-rtl : WorkspaceFilterChip {
+                        label: AppStrings.filter-active;
+                        selected: AppState.status-filter == 1;
+                        clicked => { AppState.select-status-filter(1); }
+                    }
+                    if AppTheme.is-rtl : WorkspaceFilterChip {
+                        label: AppStrings.filter-all;
+                        selected: AppState.status-filter == 0;
+                        clicked => { AppState.select-status-filter(0); }
+                    }
+                }
+
+                Rectangle { height: 1px; background: AppTheme.border; }
+            }
+
+            // Content Area
+            Rectangle {
+                vertical-stretch: 1;
+
+                if AppState.visible-items.length == 0 : VerticalLayout {
+                    alignment: center;
+                    spacing: AppTheme.space-2;
+                    padding: AppTheme.space-6;
+
+                    Rectangle {
+                        height: 32px;
+                        MiesIcon {
+                            width: 32px;
+                            height: 32px;
+                            x: (parent.width - 32px) / 2;
+                            commands: AppIcons.download;
+                            tint: AppTheme.icon-secondary;
+                        }
+                    }
+                    Text {
+                        text: AppStrings.no-matching-downloads;
+                        color: AppTheme.text-primary;
+                        font-size: 16px;
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                    }
+                    Text {
+                        text: AppStrings.empty-subtitle;
+                        color: AppTheme.text-secondary;
+                        font-size: 12px;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                    HorizontalLayout {
+                        padding-top: AppTheme.space-2;
+                        alignment: center;
+                        MiesSecondaryButton {
+                            text: AppStrings.show-all-downloads;
+                            clicked => { AppState.refresh-queue(); }
+                        }
+                    }
+                }
+
+                if AppState.visible-items.length > 0 && AppState.layout-mode == 0 : ListView {
+                    width: parent.width;
+                    height: parent.height;
+                    for item[idx] in AppState.visible-items : VerticalLayout {
+                        DownloadListRow {
+                            item: item;
+                            selection-mode: AppState.has-selection;
+                        }
+                        if idx < AppState.visible-items.length - 1 : Rectangle {
+                            height: 1px;
+                            HorizontalLayout {
+                                padding-left: AppTheme.space-3;
+                                padding-right: AppTheme.space-3;
+                                Rectangle { height: 1px; background: AppTheme.border; }
+                            }
+                        }
+                    }
+                }
+
+                if AppState.visible-items.length > 0 && AppState.layout-mode == 1 : ScrollView {
+                    width: parent.width;
+                    height: parent.height;
+                    viewport-width: self.width;
+
+                    FlexboxLayout {
+                        padding: AppTheme.space-3;
+                        padding-bottom: 84px;
+                        spacing: AppTheme.space-3;
+                        flex-wrap: wrap;
+                        alignment: AppTheme.is-rtl ? end : start;
+
+                        for item in AppState.visible-items : DownloadGridCard {
+                            item: item;
+                            selection-mode: AppState.has-selection;
+                        }
+                    }
+                }
+
+                // Floating Action Button
+                Rectangle {
+                    width: 52px;
+                    height: 52px;
+                    x: AppTheme.is-rtl ? AppTheme.space-4 : (parent.width - 52px - AppTheme.space-4);
+                    y: parent.height - 52px - AppTheme.space-4;
+                    border-radius: 26px;
+                    border-width: AppTheme.border-width;
+                    border-color: AppTheme.border.with-alpha(0.25);
+                    background: fab-touch.pressed ? AppTheme.accent.darker(0.12) : AppTheme.accent;
+
+                    fab-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { AppState.open-dialog(1); }
+                    }
+
+                    MiesIcon {
+                        width: 22px;
+                        height: 22px;
+                        x: 15px;
+                        y: 15px;
+                        commands: AppIcons.plus;
+                        tint: AppTheme.on-accent;
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component MiesStatusBar inherits Rectangle {
+    height: AppTheme.status-bar-height;
+    background: AppTheme.background;
+
+    VerticalLayout {
+        Rectangle { height: 1px; background: AppTheme.border; }
+        HorizontalLayout {
+            height: parent.height - 1px;
+            padding-left: AppTheme.space-3;
+            padding-right: AppTheme.space-3;
+            alignment: space-between;
+
+            if AppTheme.is-rtl : VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                Text {
+                    text: AppStrings.status-sched-text;
+                    color: AppState.scheduler-enabled ? AppTheme.accent : AppTheme.text-tertiary;
+                    font-size: 10.5px;
+                    font-weight: 500;
+                    horizontal-alignment: left;
+                }
+                Text {
+                    text: AppStrings.status-limit-text;
+                    color: AppState.status-has-limit ? AppTheme.accent : AppTheme.text-secondary;
+                    font-size: 10.5px;
+                    horizontal-alignment: left;
+                }
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 2px;
+                Text {
+                    text: AppStrings.status-count-text;
+                    color: AppState.status-has-selection ? AppTheme.accent : AppTheme.text-primary;
+                    font-size: 10.5px;
+                    font-weight: 500;
+                    horizontal-alignment: AppTheme.is-rtl ? right : left;
+                    overflow: elide;
+                }
+                // Always keep [dlSpeed] [dlArrow] dot [ulArrow] [ulSpeed] in strict LTR order
+                HorizontalLayout {
+                    alignment: AppTheme.is-rtl ? end : start;
+                    spacing: 4px;
+                    Text {
+                        text: AppStrings.status-dl-speed;
+                        color: AppState.status-has-downloading ? AppTheme.accent : AppTheme.text-secondary;
+                        font-size: 10.5px;
+                        vertical-alignment: center;
+                    }
+                    Rectangle {
+                        width: 12px;
+                        MiesIcon {
+                            width: 12px;
+                            height: 12px;
+                            y: (parent.height - 12px) / 2;
+                            commands: AppIcons.arrow-down;
+                            tint: AppState.status-has-downloading ? AppTheme.accent : AppTheme.text-secondary;
+                        }
+                    }
+                    Rectangle {
+                        width: 12px;
+                        Rectangle {
+                            width: 4px;
+                            height: 4px;
+                            x: 4px;
+                            y: (parent.height - 4px) / 2;
+                            border-radius: 2px;
+                            background: AppState.status-has-active ? AppTheme.text-primary : AppTheme.text-secondary;
+                        }
+                    }
+                    Rectangle {
+                        width: 12px;
+                        MiesIcon {
+                            width: 12px;
+                            height: 12px;
+                            y: (parent.height - 12px) / 2;
+                            commands: AppIcons.arrow-up;
+                            tint: AppState.status-has-uploading ? AppTheme.accent : AppTheme.text-secondary;
+                        }
+                    }
+                    Text {
+                        text: AppStrings.status-ul-speed;
+                        color: AppState.status-has-uploading ? AppTheme.accent : AppTheme.text-secondary;
+                        font-size: 10.5px;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            if !AppTheme.is-rtl : VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                Text {
+                    text: AppStrings.status-sched-text;
+                    color: AppState.scheduler-enabled ? AppTheme.accent : AppTheme.text-tertiary;
+                    font-size: 10.5px;
+                    font-weight: 500;
+                    horizontal-alignment: right;
+                }
+                Text {
+                    text: AppStrings.status-limit-text;
+                    color: AppState.status-has-limit ? AppTheme.accent : AppTheme.text-secondary;
+                    font-size: 10.5px;
+                    horizontal-alignment: right;
+                }
+            }
+        }
+    }
+}
