@@ -1,0 +1,527 @@
+import { AppTheme } from "tokens.slint";
+import { AppIcons } from "icons.slint";
+
+export component MiesIcon inherits Path {
+    in property <color> tint: AppTheme.icon-primary;
+    in property <bool> filled: false;
+    in property <length> stroke-px: 1.6px;
+    viewbox-x: 0;
+    viewbox-y: 0;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    stroke: filled ? transparent : tint;
+    fill: filled ? tint : transparent;
+    stroke-width: filled ? 0px : stroke-px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+}
+
+export component MiesPrimaryButton inherits Rectangle {
+    in property <string> text;
+    in property <string> icon-commands: "";
+    in property <bool> enabled: true;
+    callback clicked();
+
+    height: 36px;
+    min-width: 72px;
+    border-radius: AppTheme.radius-button;
+    background: !enabled ? AppTheme.disabled : (touch.pressed ? AppTheme.accent.darker(0.12) : AppTheme.accent);
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: AppTheme.space-3;
+        padding-right: AppTheme.space-3;
+        spacing: 6px;
+        alignment: center;
+
+        if icon-commands != "" && !AppTheme.is-rtl : Rectangle {
+            width: 16px;
+            MiesIcon {
+                width: 16px;
+                height: 16px;
+                y: (parent.height - 16px) / 2;
+                commands: root.icon-commands;
+                tint: root.enabled ? AppTheme.on-accent : AppTheme.text-tertiary;
+            }
+        }
+        Text {
+            text: root.text;
+            color: root.enabled ? AppTheme.on-accent : AppTheme.text-tertiary;
+            font-size: 13px;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+        if icon-commands != "" && AppTheme.is-rtl : Rectangle {
+            width: 16px;
+            MiesIcon {
+                width: 16px;
+                height: 16px;
+                y: (parent.height - 16px) / 2;
+                commands: root.icon-commands;
+                tint: root.enabled ? AppTheme.on-accent : AppTheme.text-tertiary;
+            }
+        }
+    }
+}
+
+export component MiesSecondaryButton inherits Rectangle {
+    in property <string> text;
+    in property <string> icon-commands: "";
+    in property <bool> enabled: true;
+    callback clicked();
+
+    height: 36px;
+    min-width: 72px;
+    border-radius: AppTheme.radius-button;
+    border-width: AppTheme.border-width;
+    border-color: enabled ? AppTheme.border : AppTheme.divider;
+    background: touch.has-hover && enabled ? AppTheme.surface-elevated : AppTheme.surface;
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: AppTheme.space-3;
+        padding-right: AppTheme.space-3;
+        spacing: 6px;
+        alignment: center;
+
+        if icon-commands != "" && !AppTheme.is-rtl : Rectangle {
+            width: 16px;
+            MiesIcon {
+                width: 16px;
+                height: 16px;
+                y: (parent.height - 16px) / 2;
+                commands: root.icon-commands;
+                tint: root.enabled ? AppTheme.text-primary : AppTheme.disabled;
+            }
+        }
+        Text {
+            text: root.text;
+            color: root.enabled ? AppTheme.text-primary : AppTheme.disabled;
+            font-size: 13px;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+        if icon-commands != "" && AppTheme.is-rtl : Rectangle {
+            width: 16px;
+            MiesIcon {
+                width: 16px;
+                height: 16px;
+                y: (parent.height - 16px) / 2;
+                commands: root.icon-commands;
+                tint: root.enabled ? AppTheme.text-primary : AppTheme.disabled;
+            }
+        }
+    }
+}
+
+export component MiesTextButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    height: 32px;
+    border-radius: AppTheme.radius-button;
+    background: touch.has-hover && enabled ? AppTheme.accent-container : transparent;
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        padding-left: AppTheme.space-2;
+        padding-right: AppTheme.space-2;
+        alignment: center;
+        Text {
+            text: root.text;
+            color: root.enabled ? AppTheme.accent : AppTheme.disabled;
+            font-size: 13px;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component MiesIconButton inherits Rectangle {
+    in property <string> icon-commands;
+    in property <bool> filled-icon: false;
+    in property <bool> enabled: true;
+    in property <bool> selected: false;
+    in property <bool> has-custom-tint: false;
+    in property <color> custom-tint: AppTheme.icon-primary;
+    in property <length> icon-size: 18px;
+    in property <length> button-size: 36px;
+    callback clicked();
+
+    width: button-size;
+    height: button-size;
+    border-radius: AppTheme.radius-button;
+    border-width: selected ? AppTheme.border-width : 0px;
+    border-color: selected ? AppTheme.accent.with-alpha(0.45) : transparent;
+    background: selected ? AppTheme.accent-container : (touch.has-hover && enabled ? AppTheme.surface-elevated : transparent);
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+
+    MiesIcon {
+        width: root.icon-size;
+        height: root.icon-size;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        commands: root.icon-commands;
+        filled: root.filled-icon;
+        tint: !root.enabled ? AppTheme.disabled : (root.has-custom-tint ? root.custom-tint : (root.selected ? AppTheme.accent : AppTheme.icon-primary));
+    }
+}
+
+export component MiesAdaptiveActionButton inherits Rectangle {
+    in property <string> icon-commands;
+    in property <string> label;
+    in property <bool> show-label: false;
+    in property <bool> show-icon: true;
+    in property <bool> enabled: true;
+    in property <bool> primary: false;
+    in property <bool> highlighted: false;
+    in property <bool> surface-background: false;
+    in property <length> button-height: 36px;
+    in property <length> icon-size: 17px;
+    callback clicked();
+
+    property <bool> effective-show-icon: !show-label || show-icon;
+    property <color> fg: !enabled ? (surface-background ? AppTheme.text-tertiary : AppTheme.disabled) : (primary ? AppTheme.on-accent : (highlighted ? AppTheme.accent : (show-label ? AppTheme.text-primary : AppTheme.icon-primary)));
+
+    height: button-height;
+    width: !show-label ? button-height : Math.max(button-height, content-row.preferred-width + 18px);
+    border-radius: AppTheme.radius-button;
+    border-width: (primary || highlighted || surface-background) ? AppTheme.border-width : 0px;
+    border-color: !enabled ? (surface-background ? AppTheme.divider : transparent) : (primary ? AppTheme.accent : (highlighted ? AppTheme.accent : (surface-background ? AppTheme.border : transparent)));
+    background: !enabled ? (surface-background ? AppTheme.disabled : transparent) : (primary ? AppTheme.accent : (highlighted ? AppTheme.accent-container : (touch.has-hover ? AppTheme.surface-elevated : (surface-background ? AppTheme.surface : transparent))));
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+
+    content-row := HorizontalLayout {
+        padding-left: root.show-label ? 9px : 0px;
+        padding-right: root.show-label ? 9px : 0px;
+        spacing: 5px;
+        alignment: center;
+
+        if effective-show-icon && !AppTheme.is-rtl : Rectangle {
+            width: root.icon-size;
+            MiesIcon {
+                width: root.icon-size;
+                height: root.icon-size;
+                y: (parent.height - self.height) / 2;
+                commands: root.icon-commands;
+                tint: root.fg;
+            }
+        }
+        if root.show-label : Text {
+            text: root.label;
+            color: root.fg;
+            font-size: 12px;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+        if effective-show-icon && AppTheme.is-rtl : Rectangle {
+            width: root.icon-size;
+            MiesIcon {
+                width: root.icon-size;
+                height: root.icon-size;
+                y: (parent.height - self.height) / 2;
+                commands: root.icon-commands;
+                tint: root.fg;
+            }
+        }
+    }
+}
+
+export component MiesSwitch inherits Rectangle {
+    in property <bool> checked: false;
+    callback toggled(bool);
+
+    width: 44px;
+    height: 24px;
+    border-radius: 12px;
+    border-width: AppTheme.border-width;
+    border-color: checked ? AppTheme.accent : AppTheme.border;
+    background: checked ? AppTheme.accent : AppTheme.surface;
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(!root.checked); }
+    }
+
+    Rectangle {
+        width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        y: 4px;
+        x: root.checked ? 24px : 4px;
+        background: root.checked ? AppTheme.on-accent : AppTheme.icon-secondary;
+        animate x { duration: 120ms; easing: ease-in-out; }
+    }
+}
+
+export component MiesCheckbox inherits Rectangle {
+    in property <bool> checked: false;
+    in property <bool> indeterminate: false;
+    callback toggled();
+
+    property <bool> active: checked || indeterminate;
+    width: 20px;
+    height: 20px;
+    border-radius: AppTheme.radius-small;
+    border-width: AppTheme.border-width;
+    border-color: active ? AppTheme.accent : AppTheme.border;
+    background: active ? AppTheme.accent : AppTheme.surface;
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(); }
+    }
+
+    if checked : MiesIcon {
+        width: 14px;
+        height: 14px;
+        x: 3px;
+        y: 3px;
+        commands: AppIcons.check;
+        tint: AppTheme.on-accent;
+    }
+
+    if !checked && indeterminate : MiesIcon {
+        width: 14px;
+        height: 14px;
+        x: 3px;
+        y: 3px;
+        commands: AppIcons.minus;
+        tint: AppTheme.on-accent;
+    }
+}
+
+export component MiesProgressBar inherits Rectangle {
+    in property <float> progress: 0.0;
+    in property <color> bar-color: AppTheme.accent;
+    in property <length> bar-height: 4px;
+
+    height: bar-height;
+    border-radius: 2px;
+    background: AppTheme.divider;
+    clip: true;
+
+    property <float> clamped: Math.max(0.0, Math.min(1.0, progress));
+
+    if clamped > 0.0 : Rectangle {
+        x: AppTheme.is-rtl ? parent.width - self.width : 0px;
+        y: 0px;
+        width: parent.width * clamped;
+        height: parent.height;
+        border-radius: 2px;
+        background: root.bar-color;
+    }
+}
+
+export component MiesStepper inherits Rectangle {
+    in property <string> value-text;
+    in property <bool> can-decrease: true;
+    in property <bool> can-increase: true;
+    in property <bool> compact: false;
+    callback decrease();
+    callback increase();
+
+    property <length> ctrl-size: compact ? 28px : 32px;
+    height: ctrl-size;
+    border-radius: AppTheme.radius-button;
+    border-width: AppTheme.border-width;
+    border-color: AppTheme.border;
+    background: AppTheme.surface;
+
+    HorizontalLayout {
+        MiesIconButton {
+            icon-commands: AppIcons.minus;
+            enabled: root.can-decrease;
+            icon-size: root.compact ? 12px : 14px;
+            button-size: root.ctrl-size;
+            clicked => { root.decrease(); }
+        }
+        Rectangle {
+            min-width: root.compact ? 42px : 52px;
+            HorizontalLayout {
+                padding-left: 6px;
+                padding-right: 6px;
+                alignment: center;
+                Text {
+                    text: root.value-text;
+                    color: AppTheme.text-primary;
+                    font-size: 13px;
+                    font-weight: 500;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        MiesIconButton {
+            icon-commands: AppIcons.plus;
+            enabled: root.can-increase;
+            icon-size: root.compact ? 12px : 14px;
+            button-size: root.ctrl-size;
+            clicked => { root.increase(); }
+        }
+    }
+}
+
+export component MiesTextField inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder: "";
+    in property <string> icon-commands: "";
+    in property <bool> is-password: false;
+    callback edited(string);
+    callback accepted();
+
+    height: 40px;
+    border-radius: AppTheme.radius-input;
+    border-width: AppTheme.border-width;
+    border-color: input.has-focus ? AppTheme.accent : AppTheme.border;
+    background: AppTheme.surface;
+
+    HorizontalLayout {
+        padding-left: AppTheme.space-3;
+        padding-right: AppTheme.space-3;
+        spacing: AppTheme.space-2;
+
+        if icon-commands != "" && !AppTheme.is-rtl : Rectangle {
+            width: 18px;
+            MiesIcon {
+                width: 18px;
+                height: 18px;
+                y: (parent.height - 18px) / 2;
+                commands: root.icon-commands;
+                tint: AppTheme.icon-secondary;
+            }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+            if root.text == "" : Text {
+                width: parent.width;
+                height: parent.height;
+                text: root.placeholder;
+                color: AppTheme.text-tertiary;
+                font-size: 13px;
+                vertical-alignment: center;
+                horizontal-alignment: AppTheme.is-rtl ? right : left;
+                overflow: elide;
+            }
+            input := TextInput {
+                width: parent.width;
+                height: parent.height;
+                text <=> root.text;
+                color: AppTheme.text-primary;
+                selection-background-color: AppTheme.accent-container;
+                selection-foreground-color: AppTheme.text-primary;
+                font-size: 13px;
+                vertical-alignment: center;
+                horizontal-alignment: AppTheme.is-rtl ? right : left;
+                input-type: root.is-password ? InputType.password : InputType.text;
+                single-line: true;
+                edited => { root.edited(self.text); }
+                accepted => { root.accepted(); }
+            }
+        }
+
+        if icon-commands != "" && AppTheme.is-rtl : Rectangle {
+            width: 18px;
+            MiesIcon {
+                width: 18px;
+                height: 18px;
+                y: (parent.height - 18px) / 2;
+                commands: root.icon-commands;
+                tint: AppTheme.icon-secondary;
+            }
+        }
+    }
+}
+
+export component MiesMultiLineTextField inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder: "";
+    in property <string> icon-commands: "";
+    callback edited(string);
+
+    min-height: 104px;
+    border-radius: AppTheme.radius-input;
+    border-width: AppTheme.border-width;
+    border-color: input.has-focus ? AppTheme.accent : AppTheme.border;
+    background: AppTheme.surface;
+
+    HorizontalLayout {
+        padding: AppTheme.space-3;
+        spacing: AppTheme.space-2;
+
+        if icon-commands != "" && !AppTheme.is-rtl : Rectangle {
+            width: 18px;
+            MiesIcon {
+                width: 18px;
+                height: 18px;
+                y: 2px;
+                commands: root.icon-commands;
+                tint: AppTheme.icon-secondary;
+            }
+        }
+
+        Flickable {
+            horizontal-stretch: 1;
+            viewport-height: Math.max(self.height, input.preferred-height);
+
+            if root.text == "" : Text {
+                width: parent.width;
+                text: root.placeholder;
+                color: AppTheme.text-tertiary;
+                font-size: 13px;
+                wrap: word-wrap;
+                horizontal-alignment: AppTheme.is-rtl ? right : left;
+            }
+            input := TextInput {
+                width: parent.width;
+                height: Math.max(parent.height, self.preferred-height);
+                text <=> root.text;
+                color: AppTheme.text-primary;
+                selection-background-color: AppTheme.accent-container;
+                selection-foreground-color: AppTheme.text-primary;
+                font-size: 13px;
+                wrap: word-wrap;
+                single-line: false;
+                horizontal-alignment: AppTheme.is-rtl ? right : left;
+                edited => { root.edited(self.text); }
+            }
+        }
+
+        if icon-commands != "" && AppTheme.is-rtl : Rectangle {
+            width: 18px;
+            MiesIcon {
+                width: 18px;
+                height: 18px;
+                y: 2px;
+                commands: root.icon-commands;
+                tint: AppTheme.icon-secondary;
+            }
+        }
+    }
+}
