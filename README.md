@@ -36,3 +36,24 @@ sudo apt-get install -y \
   libfontconfig1-dev libfreetype-dev libgbm-dev libinput-dev \
   libdrm-dev libegl1-mesa-dev libgtk-3-dev \
   libayatana-appindicator3-dev libxdo-dev libssl-dev
+```
+
+### Build and Run
+
+```bash
+cargo build --release
+cargo run --release
+```
+
+## Automated Releases (GitHub Actions)
+
+Every push to `main`/`master` verifies compilation across Windows (`x86_64`), Ubuntu Linux (`x86_64`), macOS Apple Silicon (`arm64`), and macOS Intel (`x86_64`).
+
+To publish a release automatically with prebuilt packages attached:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+You can also trigger a release manually from the **Actions** tab via **Run workflow** by entering a `release_tag` (e.g., `v1.0.0`).
