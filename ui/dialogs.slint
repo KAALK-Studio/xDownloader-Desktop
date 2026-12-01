@@ -1,0 +1,1256 @@
+import { ScrollView } from "std-widgets.slint";
+import { StagedTorrentData, TorrentTreeRowData } from "types.slint";
+import { AppState, AppStrings, AppTheme } from "tokens.slint";
+import { AppIcons } from "icons.slint";
+import {
+    MiesAdaptiveActionButton,
+    MiesCheckbox,
+    MiesIcon,
+    MiesIconButton,
+    MiesMultiLineTextField,
+    MiesPrimaryButton,
+    MiesProgressBar,
+    MiesSecondaryButton,
+    MiesStepper,
+    MiesTextButton,
+    MiesTextField,
+} from "components.slint";
+
+component TreeBatchButton inherits Rectangle {
+    in property <string> label;
+    callback clicked();
+
+    height: 24px;
+    width: txt.preferred-width + 14px;
+    border-radius: AppTheme.radius-small;
+    border-width: AppTheme.border-width;
+    border-color: AppTheme.border;
+    background: touch.has-hover ? AppTheme.surface-elevated : AppTheme.surface;
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    txt := Text {
+        width: parent.width;
+        height: parent.height;
+        text: root.label;
+        color: AppTheme.text-secondary;
+        font-size: 11px;
+        font-weight: 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component TorrentTreeBox inherits VerticalLayout {
+    in property <string> header-text;
+    in property <string> size-text;
+    in property <[TorrentTreeRowData]> rows;
+    callback select-all();
+    callback select-none();
+    callback invert();
+    callback toggle-file(string);
+    callback toggle-folder(string);
+
+    spacing: 5px;
+
+    HorizontalLayout {
+        alignment: space-between;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            Text {
+                text: root.header-text;
+                color: AppTheme.text-primary;
+                font-size: 11.5px;
+                font-weight: 500;
+                horizontal-alignment: AppTheme.is-rtl ? right : left;
+            }
+            if root.size-text != "" : Text {
+                text: root.size-text;
+                color: AppTheme.accent;
+                font-size: 11px;
+                horizontal-alignment: AppTheme.is-rtl ? right : left;
+            }
+        }
+        HorizontalLayout {
+            spacing: 5px;
+            TreeBatchButton { label: AppStrings.select-all; clicked => { root.select-all(); } }
+            TreeBatchButton { label: AppStrings.select-none; clicked => { root.select-none(); } }
+            TreeBatchButton { label: AppStrings.invert; clicked => { root.invert(); } }
+        }
+    }
+
+    Rectangle {
+        height: Math.min(156px, Math.max(40px, root.rows.length * 26px + 10px));
+        border-radius: AppTheme.radius-button;
+        border-width: AppTheme.border-width;
+        border-color: AppTheme.border;
+        background: AppTheme.background;
+
+        ScrollView {
+            width: parent.width;
+            height: parent.height;
+            viewport-width: self.width;
+
+            VerticalLayout {
+                padding: 4px;
+                spacing: 1px;
+
+                for row in root.rows : Rectangle {
+                    height: 24px;
+                    border-radius: AppTheme.radius-small;
+                    background: rtouch.has-hover ? AppTheme.surface.with-alpha(0.6) : transparent;
+
+                    rtouch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            if (row.is-folder) {
+                                root.toggle-folder(row.folder-path);
+                            } else {
+                                root.toggle-file(row.id);
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        padding-left: AppTheme.is-rtl ? 4px : (4px + row.depth * 18px);
+                        padding-right: AppTheme.is-rtl ? (4px + row.depth * 18px) : 4px;
+                        spacing: 6px;
+
+                        MiesCheckbox {
+                            y: (parent.height - self.height) / 2;
+                            checked: row.selected;
+                            indeterminate: row.indeterminate;
+                            toggled => {
+                                if (row.is-folder) {
+                                    root.toggle-folder(row.folder-path);
+                                } else {
+                                    root.toggle-file(row.id);
+                                }
+                            }
+                        }
+                        Rectangle {
+                            width: 14px;
+                            MiesIcon {
+                                width: 13px;
+                                height: 13px;
+                                y: (parent.height - 13px) / 2;
+                                commands: row.is-folder ? AppIcons.folder : AppIcons.file-text;
+                                tint: row.is-folder ? AppTheme.accent : AppTheme.icon-secondary;
+                            }
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: row.name;
+                            color: row.selected || row.is-folder ? AppTheme.text-primary : AppTheme.text-tertiary;
+                            font-size: 11.5px;
+                            font-weight: row.is-folder ? 500 : 400;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        Text {
+                            text: row.size-or-count-label;
+                            color: AppTheme.text-tertiary;
+                            font-size: 11px;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component DetailInfoRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> value;
+
+    spacing: AppTheme.space-2;
+    if AppTheme.is-rtl : Text {
+        horizontal-stretch: 1;
+        text: root.value;
+        color: AppTheme.text-secondary;
+        font-size: 11.5px;
+        horizontal-alignment: right;
+        overflow: elide;
+    }
+    Text {
+        text: root.label + ":";
+        color: AppTheme.text-tertiary;
+        font-size: 11.5px;
+        font-weight: 500;
+    }
+    if !AppTheme.is-rtl : Text {
+        horizontal-stretch: 1;
+        text: root.value;
+        color: AppTheme.text-secondary;
+        font-size: 11.5px;
+        horizontal-alignment: left;
+        overflow: elide;
+    }
+}
+
+export component DialogContainer inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle: "";
+    in property <length> max-dialog-width: 520px;
+    callback close-requested();
+
+    background: AppTheme.background.with-alpha(0.65);
+
+    TouchArea {
+        clicked => { root.close-requested(); }
+    }
+
+    Rectangle {
+        width: Math.min(root.max-dialog-width, parent.width - 32px);
+        height: Math.min(680px, parent.height - 32px);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: AppTheme.radius-dialog;
+        border-width: AppTheme.border-width;
+        border-color: AppTheme.border;
+        background: AppTheme.surface-elevated;
+        clip: true;
+
+        TouchArea {}
+
+        VerticalLayout {
+            // Header
+            HorizontalLayout {
+                padding-left: AppTheme.is-rtl ? AppTheme.space-2 : AppTheme.space-4;
+                padding-right: AppTheme.is-rtl ? AppTheme.space-4 : AppTheme.space-2;
+                padding-top: AppTheme.space-3;
+                padding-bottom: AppTheme.space-3;
+                spacing: AppTheme.space-2;
+
+                if AppTheme.is-rtl : MiesIconButton {
+                    y: (parent.height - self.height) / 2;
+                    icon-commands: AppIcons.close;
+                    icon-size: 18px;
+                    button-size: 36px;
+                    clicked => { root.close-requested(); }
+                }
+
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 2px;
+                    Text {
+                        text: root.title;
+                        color: AppTheme.text-primary;
+                        font-size: 15.5px;
+                        font-weight: 600;
+                        horizontal-alignment: AppTheme.is-rtl ? right : left;
+                        overflow: elide;
+                    }
+                    if root.subtitle != "" : Text {
+                        text: root.subtitle;
+                        color: AppTheme.text-secondary;
+                        font-size: 12px;
+                        horizontal-alignment: AppTheme.is-rtl ? right : left;
+                        overflow: elide;
+                    }
+                }
+
+                if !AppTheme.is-rtl : MiesIconButton {
+                    y: (parent.height - self.height) / 2;
+                    icon-commands: AppIcons.close;
+                    icon-size: 18px;
+                    button-size: 36px;
+                    clicked => { root.close-requested(); }
+                }
+            }
+
+            Rectangle { height: 1px; background: AppTheme.border; }
+
+            // Body
+            Rectangle {
+                vertical-stretch: 1;
+                @children
+            }
+        }
+    }
+}
+
+export component DownloadDialogsHost inherits Rectangle {
+    property <bool> show-labels: AppState.show-button-labels;
+    property <bool> show-icons: !AppState.show-button-labels || AppState.show-button-icons;
+    property <bool> details-has-files: AppState.details-torrent-files.length > 0;
+
+    // 1 = Add Downloads
+    if AppState.active-dialog == 1 : DialogContainer {
+        title: AppStrings.add-downloads-title;
+        subtitle: AppStrings.add-downloads-subtitle;
+        close-requested => { AppState.dismiss-dialog(); }
+
+        VerticalLayout {
+            ScrollView {
+                vertical-stretch: 1;
+                viewport-width: self.width;
+
+                VerticalLayout {
+                    padding: AppTheme.space-4;
+                    spacing: AppTheme.space-3;
+
+                    Text {
+                        text: AppStrings.links-field-label;
+                        color: AppTheme.text-secondary;
+                        font-size: 12px;
+                        horizontal-alignment: AppTheme.is-rtl ? right : left;
+                    }
+
+                    MiesMultiLineTextField {
+                        text <=> AppState.add-links-draft;
+                        placeholder: AppStrings.links-placeholder;
+                        icon-commands: AppIcons.link;
+                        edited(v) => { AppState.update-add-links(v); }
+                    }
+
+                    HorizontalLayout {
+                        spacing: AppTheme.space-2;
+                        alignment: AppTheme.is-rtl ? end : start;
+
+                        MiesAdaptiveActionButton {
+                            icon-commands: AppIcons.clipboard;
+                            label: AppStrings.paste;
+                            show-label: root.show-labels;
+                            show-icon: root.show-icons;
+                            surface-background: true;
+                            button-height: 36px;
+                            clicked => { AppState.paste-add-links(); }
+                        }
+                        MiesAdaptiveActionButton {
+                            icon-commands: AppIcons.layers;
+                            label: AppStrings.torrent;
+                            show-label: true;
+                            show-icon: root.show-icons;
+                            surface-background: true;
+                            button-height: 36px;
+                            clicked => { AppState.pick-torrent-file(); }
+                        }
+                        MiesAdaptiveActionButton {
+                            icon-commands: AppIcons.import-icon;
+                            label: AppStrings.import-file;
+                            show-label: true;
+                            show-icon: root.show-icons;
+                            surface-background: true;
+                            button-height: 36px;
+                            clicked => { AppState.import-links-file(); }
+                        }
+                    }
+
+                    if AppState.add-torrent-error != "" : Rectangle {
+                        border-radius: AppTheme.radius-button;
+                        border-width: AppTheme.border-width;
+                        border-color: AppTheme.accent;
+                        background: AppTheme.accent-container;
+                        HorizontalLayout {
+                            padding: AppTheme.space-2;
+                            spacing: 8px;
+                            MiesIcon {
+                                width: 16px;
+                                height: 16px;
+                                y: (parent.height - 16px) / 2;
+                                commands: AppIcons.alert-circle;
+                                tint: AppTheme.accent;
+                            }
+                            Text {
+                                horizontal-stretch: 1;
+                                text: AppState.add-torrent-error;
+                                color: AppTheme.text-primary;
+                                font-size: 11.5px;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+
+                    Text {
+                        text: AppState.add-summary-text;
+                        color: AppState.add-detected-count == 0 ? AppTheme.text-tertiary : AppTheme.accent;
+                        font-size: 11.5px;
+                        horizontal-alignment: AppTheme.is-rtl ? right : left;
+                    }
+
+                    if AppState.staged-torrents.length > 0 : VerticalLayout {
+                        spacing: AppTheme.space-2;
+                        Rectangle { height: 1px; background: AppTheme.border; }
+                        Text {
+                            text: AppStrings.queued-torrents-header;
+                            color: AppTheme.text-secondary;
+                            font-size: 11.5px;
+                            font-weight: 600;
+                            horizontal-alignment: AppTheme.is-rtl ? right : left;
+                        }
+
+                        for preview in AppState.staged-torrents : Rectangle {
+                            border-radius: AppTheme.radius-card;
+                            border-width: AppTheme.border-width;
+                            border-color: AppTheme.border;
+                            background: AppTheme.surface;
+
+                            VerticalLayout {
+                                padding: AppTheme.space-2;
+                                spacing: 6px;
+
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    MiesIcon {
+                                        width: 16px;
+                                        height: 16px;
+                                        y: (parent.height - 16px) / 2;
+                                        commands: preview.is-magnet ? AppIcons.magnet : AppIcons.layers;
+                                        tint: AppTheme.accent;
+                                    }
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        Text {
+                                            text: preview.title;
+                                            color: AppTheme.text-primary;
+                                            font-size: 12px;
+                                            font-weight: 600;
+                                            overflow: elide;
+                                        }
+                                        Text {
+                                            text: preview.tracker-summary;
+                                            color: AppTheme.text-tertiary;
+                                            font-size: 11px;
+                                            overflow: elide;
+                                        }
+                                    }
+                                    if preview.total-size-label != "" : Text {
+                                        text: preview.total-size-label;
+                                        color: AppTheme.text-secondary;
+                                        font-size: 11px;
+                                        vertical-alignment: center;
+                                    }
+                                    MiesIconButton {
+                                        icon-commands: AppIcons.close;
+                                        icon-size: 15px;
+                                        button-size: 28px;
+                                        clicked => { AppState.remove-staged-torrent(preview.key); }
+                                    }
+                                }
+
+                                if preview.is-fetching : Text {
+                                    text: AppStrings.fetching-metadata;
+                                    color: AppTheme.accent;
+                                    font-size: 11px;
+                                }
+
+                                if !preview.is-fetching && preview.metadata-error != "" && !preview.has-files : HorizontalLayout {
+                                    alignment: space-between;
+                                    Text {
+                                        horizontal-stretch: 1;
+                                        text: preview.metadata-error;
+                                        color: AppTheme.text-secondary;
+                                        font-size: 11px;
+                                        wrap: word-wrap;
+                                    }
+                                    TreeBatchButton {
+                                        label: AppStrings.retry;
+                                        clicked => { AppState.retry-staged-torrent(preview.key); }
+                                    }
+                                }
+
+                                if preview.has-files : TorrentTreeBox {
+                                    header-text: AppStrings.files-label;
+                                    size-text: preview.selected-summary;
+                                    rows: preview.files;
+                                    select-all => { AppState.select-all-staged-files(preview.key); }
+                                    select-none => { AppState.select-none-staged-files(preview.key); }
+                                    invert => { AppState.invert-staged-files(preview.key); }
+                                    toggle-file(fid) => { AppState.toggle-staged-torrent-file(preview.key, fid); }
+                                    toggle-folder(fp) => { AppState.toggle-staged-torrent-folder(preview.key, fp); }
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle { height: 1px; background: AppTheme.border; }
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text {
+                            text: AppStrings.segments-per-file;
+                            color: AppTheme.text-primary;
+                            font-size: 13px;
+                            vertical-alignment: center;
+                        }
+                        MiesStepper {
+                            value-text: AppState.add-segments-draft;
+                            can-decrease: AppState.add-segments-draft > 1;
+                            can-increase: AppState.add-segments-draft < 32;
+                            decrease => { AppState.adjust-add-segments(-1); }
+                            increase => { AppState.adjust-add-segments(1); }
+                        }
+                    }
+                }
+            }
+
+            Rectangle { height: 1px; background: AppTheme.border; }
+            Rectangle {
+                height: 54px;
+                background: AppTheme.surface;
+                HorizontalLayout {
+                    padding-left: AppTheme.space-4;
+                    padding-right: AppTheme.space-4;
+                    spacing: AppTheme.space-2;
+                    alignment: end;
+
+                    MiesSecondaryButton {
+                        y: (parent.height - self.height) / 2;
+                        text: AppStrings.queue-action;
+                        icon-commands: root.show-icons ? AppIcons.plus : "";
+                        enabled: AppState.add-detected-count > 0;
+                        clicked => { AppState.confirm-add-downloads(false); }
+                    }
+                    MiesPrimaryButton {
+                        y: (parent.height - self.height) / 2;
+                        text: AppStrings.start;
+                        icon-commands: root.show-icons ? AppIcons.play : "";
+                        enabled: AppState.add-detected-count > 0;
+                        clicked => { AppState.confirm-add-downloads(true); }
+                    }
+                }
+            }
+        }
+    }
+
+    // 2 = Item Details
+    if AppState.active-dialog == 2 : DialogContainer {
+        title: AppState.details-title;
+        subtitle: AppState.details-subtitle;
+        close-requested => { AppState.dismiss-dialog(); }
+
+        VerticalLayout {
+            ScrollView {
+                vertical-stretch: 1;
+                viewport-width: self.width;
+
+                VerticalLayout {
+                    padding: AppTheme.space-3;
+                    spacing: 8px;
+
+                    MiesProgressBar {
+                        progress: AppState.details-progress;
+                        bar-color: (AppState.details-status == 0 || AppState.details-is-seeding) ? AppTheme.accent : (AppState.details-status == 4 ? AppTheme.text-primary : AppTheme.text-secondary);
+                        bar-height: 4px;
+                    }
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text {
+                            text: AppState.details-progress-left;
+                            color: AppTheme.text-secondary;
+                            font-size: 11px;
+                        }
+                        Text {
+                            text: AppState.details-progress-right;
+                            color: AppTheme.text-primary;
+                            font-size: 11px;
+                            font-weight: 500;
+                        }
+                    }
+
+                    Rectangle { height: 1px; background: AppTheme.border; }
+
+                    if AppState.details-is-torrent-or-magnet : VerticalLayout {
+                        spacing: 8px;
+                        if root.details-has-files : TorrentTreeBox {
+                            header-text: AppStrings.files-label + " " + AppState.details-files-header;
+                            size-text: AppState.details-files-size-label;
+                            rows: AppState.details-torrent-files;
+                            select-all => { AppState.select-all-details-files(AppState.details-id); }
+                            select-none => { AppState.select-none-details-files(AppState.details-id); }
+                            invert => { AppState.invert-details-files(AppState.details-id); }
+                            toggle-file(fid) => { AppState.toggle-details-torrent-file(AppState.details-id, fid); }
+                            toggle-folder(fp) => { AppState.toggle-details-torrent-folder(AppState.details-id, fp); }
+                        }
+
+                        if !root.details-has-files && AppState.details-fetching-metadata : Rectangle {
+                            height: 36px;
+                            border-radius: AppTheme.radius-button;
+                            border-width: AppTheme.border-width;
+                            border-color: AppTheme.border;
+                            background: AppTheme.surface;
+                            HorizontalLayout {
+                                padding-left: AppTheme.space-2;
+                                padding-right: AppTheme.space-2;
+                                Text {
+                                    text: AppStrings.fetching-metadata;
+                                    color: AppTheme.accent;
+                                    font-size: 11.5px;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+
+                        if !root.details-has-files && !AppState.details-fetching-metadata : Rectangle {
+                            height: 38px;
+                            border-radius: AppTheme.radius-button;
+                            border-width: AppTheme.border-width;
+                            border-color: AppTheme.border;
+                            background: AppTheme.surface;
+                            HorizontalLayout {
+                                padding-left: AppTheme.space-2;
+                                padding-right: AppTheme.space-2;
+                                alignment: space-between;
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: AppState.details-metadata-error != "" ? AppState.details-metadata-error : AppStrings.metadata-unavailable;
+                                    color: AppTheme.text-secondary;
+                                    font-size: 11px;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                                TreeBatchButton {
+                                    y: (parent.height - self.height) / 2;
+                                    label: AppStrings.retry;
+                                    clicked => { AppState.retry-details-metadata(AppState.details-id); }
+                                }
+                            }
+                        }
+
+                        Rectangle { height: 1px; background: AppTheme.border; }
+                    }
+
+                    DetailInfoRow { label: AppStrings.host-label; value: AppState.details-host; }
+                    DetailInfoRow { label: AppStrings.save-path-label; value: AppState.details-save-path; }
+                    DetailInfoRow { label: AppStrings.source-label; value: AppState.details-source-url; }
+                    if AppState.details-note != "" : DetailInfoRow { label: AppStrings.note-label; value: AppState.details-note; }
+                    if AppState.details-is-torrent-or-magnet : DetailInfoRow { label: AppStrings.trackers-label; value: AppState.details-trackers-summary; }
+
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text {
+                            text: AppStrings.segments;
+                            color: AppTheme.text-secondary;
+                            font-size: 11.5px;
+                            font-weight: 500;
+                            vertical-alignment: center;
+                        }
+                        MiesStepper {
+                            compact: true;
+                            value-text: AppState.details-segments;
+                            can-decrease: AppState.details-segments > 1;
+                            can-increase: AppState.details-segments < 32;
+                            decrease => { AppState.adjust-details-segments(AppState.details-id, -1); }
+                            increase => { AppState.adjust-details-segments(AppState.details-id, 1); }
+                        }
+                    }
+
+                    Rectangle { height: 1px; background: AppTheme.border; }
+
+                    HorizontalLayout {
+                        spacing: AppTheme.space-2;
+                        MiesAdaptiveActionButton {
+                            icon-commands: AppIcons.folder;
+                            label: AppStrings.open-folder;
+                            show-label: root.show-labels;
+                            show-icon: root.show-icons;
+                            surface-background: true;
+                            button-height: 36px;
+                            clicked => { AppState.open-item-folder(AppState.details-id); }
+                        }
+                        MiesAdaptiveActionButton {
+                            icon-commands: AppIcons.folder;
+                            label: AppStrings.set-location;
+                            show-label: root.show-labels;
+                            show-icon: root.show-icons;
+                            surface-background: true;
+                            button-height: 36px;
+                            clicked => { AppState.open-change-location-item(AppState.details-id); }
+                        }
+                        MiesAdaptiveActionButton {
+                            icon-commands: AppIcons.rotate-ccw;
+                            label: AppStrings.redownload;
+                            show-label: root.show-labels;
+                            show-icon: root.show-icons;
+                            surface-background: true;
+                            button-height: 36px;
+                            clicked => { AppState.redownload-item(AppState.details-id); AppState.dismiss-dialog(); }
+                        }
+                        if AppState.details-is-torrent-or-magnet : MiesAdaptiveActionButton {
+                            icon-commands: AppIcons.shield-check;
+                            label: AppStrings.recheck;
+                            show-label: root.show-labels;
+                            show-icon: root.show-icons;
+                            surface-background: true;
+                            button-height: 36px;
+                            clicked => { AppState.force-recheck-item(AppState.details-id); }
+                        }
+                        if AppState.details-is-torrent-or-magnet : MiesAdaptiveActionButton {
+                            icon-commands: AppIcons.edit-trackers;
+                            label: AppStrings.trackers;
+                            show-label: root.show-labels;
+                            show-icon: root.show-icons;
+                            surface-background: true;
+                            button-height: 36px;
+                            clicked => { AppState.open-edit-trackers-item(AppState.details-id); }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                        MiesAdaptiveActionButton {
+                            icon-commands: AppIcons.trash;
+                            label: AppStrings.remove;
+                            show-label: root.show-labels;
+                            show-icon: root.show-icons;
+                            surface-background: true;
+                            button-height: 36px;
+                            clicked => { AppState.remove-item(AppState.details-id); AppState.dismiss-dialog(); }
+                        }
+                        MiesAdaptiveActionButton {
+                            icon-commands: AppIcons.trash-files;
+                            label: AppStrings.delete-files;
+                            show-label: root.show-labels;
+                            show-icon: root.show-icons;
+                            surface-background: true;
+                            button-height: 36px;
+                            clicked => { AppState.delete-files-item(AppState.details-id); }
+                        }
+                    }
+                }
+            }
+
+            Rectangle { height: 1px; background: AppTheme.border; }
+            Rectangle {
+                height: 52px;
+                background: AppTheme.surface;
+                HorizontalLayout {
+                    padding-left: AppTheme.space-3;
+                    padding-right: AppTheme.space-3;
+                    spacing: AppTheme.space-2;
+                    alignment: end;
+
+                    MiesAdaptiveActionButton {
+                        y: (parent.height - self.height) / 2;
+                        icon-commands: AppIcons.close;
+                        label: AppStrings.close;
+                        show-label: root.show-labels;
+                        show-icon: root.show-icons;
+                        surface-background: true;
+                        button-height: 36px;
+                        clicked => { AppState.dismiss-dialog(); }
+                    }
+                    if AppState.details-status != 4 || AppState.details-is-torrent-or-magnet : MiesAdaptiveActionButton {
+                        y: (parent.height - self.height) / 2;
+                        icon-commands: AppIcons.zap;
+                        label: AppStrings.force-start;
+                        show-label: root.show-labels;
+                        show-icon: root.show-icons;
+                        surface-background: true;
+                        button-height: 36px;
+                        clicked => { AppState.force-start-item(AppState.details-id); AppState.dismiss-dialog(); }
+                    }
+                    if AppState.details-status == 0 : MiesAdaptiveActionButton {
+                        y: (parent.height - self.height) / 2;
+                        icon-commands: AppIcons.pause;
+                        label: AppStrings.pause;
+                        show-label: root.show-labels;
+                        show-icon: root.show-icons;
+                        surface-background: true;
+                        button-height: 36px;
+                        clicked => { AppState.pause-item(AppState.details-id); }
+                    }
+                    if AppState.details-status == 0 || AppState.details-status == 1 || (AppState.details-status == 4 && AppState.details-is-seeding) : MiesAdaptiveActionButton {
+                        y: (parent.height - self.height) / 2;
+                        icon-commands: AppIcons.stop;
+                        label: AppState.details-status == 4 ? AppStrings.stop-seeding : AppStrings.stop;
+                        show-label: root.show-labels;
+                        show-icon: root.show-icons;
+                        primary: AppState.details-status == 0 || AppState.details-is-seeding;
+                        surface-background: true;
+                        button-height: 36px;
+                        clicked => { AppState.stop-item(AppState.details-id); }
+                    }
+                    if AppState.details-status != 0 && !(AppState.details-status == 4 && !AppState.details-is-torrent-or-magnet) && !(AppState.details-status == 4 && AppState.details-is-seeding) : MiesAdaptiveActionButton {
+                        y: (parent.height - self.height) / 2;
+                        icon-commands: AppIcons.play;
+                        label: AppState.details-status == 4 ? AppStrings.start-seeding : AppStrings.start;
+                        show-label: root.show-labels;
+                        show-icon: root.show-icons;
+                        primary: true;
+                        button-height: 36px;
+                        clicked => { AppState.toggle-item-status(AppState.details-id); }
+                    }
+                }
+            }
+        }
+    }
+
+    // 3 = Change Location
+    if AppState.active-dialog == 3 : DialogContainer {
+        title: AppStrings.change-location-title;
+        subtitle: AppState.change-location-subtitle;
+        close-requested => { AppState.dismiss-dialog(); }
+
+        VerticalLayout {
+            VerticalLayout {
+                vertical-stretch: 1;
+                padding: AppTheme.space-4;
+                spacing: AppTheme.space-3;
+
+                Text {
+                    text: AppStrings.folder-path-label;
+                    color: AppTheme.text-secondary;
+                    font-size: 12px;
+                    horizontal-alignment: AppTheme.is-rtl ? right : left;
+                }
+                MiesTextField {
+                    text <=> AppState.change-location-draft;
+                    placeholder: "Downloads/xDownloader";
+                    icon-commands: AppIcons.folder;
+                    edited(v) => { AppState.update-change-location-draft(v); }
+                }
+                MiesSecondaryButton {
+                    text: AppStrings.browse-device-folder;
+                    icon-commands: root.show-icons ? AppIcons.folder : "";
+                    clicked => { AppState.browse-change-location-folder(); }
+                }
+            }
+
+            Rectangle { height: 1px; background: AppTheme.border; }
+            Rectangle {
+                height: 54px;
+                background: AppTheme.surface;
+                HorizontalLayout {
+                    padding-left: AppTheme.space-4;
+                    padding-right: AppTheme.space-4;
+                    spacing: AppTheme.space-2;
+                    alignment: end;
+                    MiesTextButton {
+                        y: (parent.height - self.height) / 2;
+                        text: AppStrings.cancel;
+                        clicked => { AppState.dismiss-dialog(); }
+                    }
+                    MiesPrimaryButton {
+                        y: (parent.height - self.height) / 2;
+                        text: AppStrings.apply;
+                        clicked => { AppState.confirm-change-location(); }
+                    }
+                }
+            }
+        }
+    }
+
+    // 4 = Edit Trackers
+    if AppState.active-dialog == 4 : DialogContainer {
+        title: AppStrings.edit-trackers-title;
+        subtitle: AppStrings.edit-trackers-subtitle;
+        close-requested => { AppState.dismiss-dialog(); }
+
+        VerticalLayout {
+            VerticalLayout {
+                vertical-stretch: 1;
+                padding: AppTheme.space-4;
+                spacing: AppTheme.space-2;
+
+                Text {
+                    text: AppStrings.announce-urls-label;
+                    color: AppTheme.text-secondary;
+                    font-size: 12px;
+                    horizontal-alignment: AppTheme.is-rtl ? right : left;
+                }
+                MiesMultiLineTextField {
+                    vertical-stretch: 1;
+                    text <=> AppState.edit-trackers-draft;
+                    placeholder: "udp://tracker.opentrackr.org:1337/announce";
+                    edited(v) => { AppState.update-edit-trackers-draft(v); }
+                }
+            }
+
+            Rectangle { height: 1px; background: AppTheme.border; }
+            Rectangle {
+                height: 54px;
+                background: AppTheme.surface;
+                HorizontalLayout {
+                    padding-left: AppTheme.space-4;
+                    padding-right: AppTheme.space-4;
+                    spacing: AppTheme.space-2;
+                    alignment: end;
+                    MiesTextButton {
+                        y: (parent.height - self.height) / 2;
+                        text: AppStrings.cancel;
+                        clicked => { AppState.dismiss-dialog(); }
+                    }
+                    MiesPrimaryButton {
+                        y: (parent.height - self.height) / 2;
+                        text: AppStrings.save;
+                        clicked => { AppState.confirm-edit-trackers(); }
+                    }
+                }
+            }
+        }
+    }
+
+    // 5 = Delete + Files
+    if AppState.active-dialog == 5 : DialogContainer {
+        title: AppStrings.delete-files-title;
+        subtitle: AppStrings.delete-files-subtitle;
+        close-requested => { AppState.dismiss-dialog(); }
+
+        VerticalLayout {
+            VerticalLayout {
+                vertical-stretch: 1;
+                padding: AppTheme.space-4;
+                Text {
+                    text: AppState.delete-files-prompt;
+                    color: AppTheme.text-primary;
+                    font-size: 13.5px;
+                    wrap: word-wrap;
+                    horizontal-alignment: AppTheme.is-rtl ? right : left;
+                }
+            }
+
+            Rectangle { height: 1px; background: AppTheme.border; }
+            Rectangle {
+                height: 54px;
+                background: AppTheme.surface;
+                HorizontalLayout {
+                    padding-left: AppTheme.space-4;
+                    padding-right: AppTheme.space-4;
+                    spacing: AppTheme.space-2;
+                    alignment: end;
+                    MiesTextButton {
+                        y: (parent.height - self.height) / 2;
+                        text: AppStrings.cancel;
+                        clicked => { AppState.dismiss-dialog(); }
+                    }
+                    MiesPrimaryButton {
+                        y: (parent.height - self.height) / 2;
+                        text: AppStrings.delete-files;
+                        icon-commands: root.show-icons ? AppIcons.trash-files : "";
+                        clicked => { AppState.confirm-delete-with-files(); }
+                    }
+                }
+            }
+        }
+    }
+
+    // 6 = Export Queue List
+    if AppState.active-dialog == 6 : DialogContainer {
+        title: AppStrings.export-queue-title;
+        subtitle: AppState.export-subtitle;
+        close-requested => { AppState.dismiss-dialog(); }
+
+        VerticalLayout {
+            VerticalLayout {
+                vertical-stretch: 1;
+                padding: AppTheme.space-4;
+
+                Rectangle {
+                    vertical-stretch: 1;
+                    min-height: 140px;
+                    border-radius: AppTheme.radius-button;
+                    border-width: AppTheme.border-width;
+                    border-color: AppTheme.border;
+                    background: AppTheme.surface;
+
+                    ScrollView {
+                        width: parent.width;
+                        height: parent.height;
+                        viewport-width: self.width;
+                        VerticalLayout {
+                            padding: AppTheme.space-3;
+                            Text {
+                                text: AppState.export-preview-text != "" ? AppState.export-preview-text : AppStrings.queue-empty;
+                                color: AppTheme.text-secondary;
+                                font-size: 11.5px;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+            }
+
+            Rectangle { height: 1px; background: AppTheme.border; }
+            Rectangle {
+                height: 54px;
+                background: AppTheme.surface;
+                HorizontalLayout {
+                    padding-left: AppTheme.space-4;
+                    padding-right: AppTheme.space-4;
+                    spacing: AppTheme.space-2;
+                    alignment: end;
+                    MiesTextButton {
+                        y: (parent.height - self.height) / 2;
+                        text: AppStrings.close;
+                        clicked => { AppState.dismiss-dialog(); }
+                    }
+                    MiesSecondaryButton {
+                        y: (parent.height - self.height) / 2;
+                        text: AppStrings.copy-all;
+                        icon-commands: root.show-icons ? AppIcons.clipboard : "";
+                        clicked => { AppState.copy-export-list(); }
+                    }
+                    MiesPrimaryButton {
+                        y: (parent.height - self.height) / 2;
+                        text: AppStrings.done;
+                        icon-commands: root.show-icons ? AppIcons.export-icon : "";
+                        clicked => { AppState.save-export-list(); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component HttpPromptDialogHost inherits Rectangle {
+    property <bool> show-icons: !AppState.show-button-labels || AppState.show-button-icons;
+    property <bool> password-visible: false;
+
+    // 1 = Auth
+    if AppState.active-http-prompt-kind == 1 : DialogContainer {
+        title: AppState.prompt-title;
+        subtitle: AppState.prompt-subtitle;
+        close-requested => { AppState.dismiss-http-prompt(AppState.prompt-task-id); }
+
+        VerticalLayout {
+            VerticalLayout {
+                vertical-stretch: 1;
+                padding: AppTheme.space-4;
+                spacing: AppTheme.space-3;
+
+                Rectangle {
+                    border-radius: AppTheme.radius-button;
+                    border-width: AppTheme.border-width;
+                    border-color: AppTheme.border;
+                    background: AppTheme.surface;
+                    VerticalLayout {
+                        padding: AppTheme.space-3;
+                        spacing: 4px;
+                        DetailInfoRow { label: AppStrings.files-label; value: AppState.prompt-file-name; }
+                        DetailInfoRow { label: AppStrings.host-label; value: AppState.prompt-host; }
+                        if AppState.prompt-realm != "" : DetailInfoRow { label: AppStrings.http-realm-prefix; value: AppState.prompt-realm; }
+                    }
+                }
+
+                if AppState.prompt-wrong-credentials : Text {
+                    text: AppStrings.http-auth-wrong-credentials;
+                    color: AppTheme.accent;
+                    font-size: 12px;
+                    font-weight: 500;
+                }
+
+                Text {
+                    text: AppStrings.http-username-label;
+                    color: AppTheme.text-secondary;
+                    font-size: 12px;
+                }
+                MiesTextField {
+                    text <=> AppState.prompt-username-draft;
+                    placeholder: AppStrings.http-username-placeholder;
+                    icon-commands: AppIcons.lock;
+                }
+
+                Text {
+                    text: AppStrings.http-password-label;
+                    color: AppTheme.text-secondary;
+                    font-size: 12px;
+                }
+                HorizontalLayout {
+                    spacing: AppTheme.space-2;
+                    MiesTextField {
+                        horizontal-stretch: 1;
+                        text <=> AppState.prompt-password-draft;
+                        placeholder: AppStrings.http-password-placeholder;
+                        is-password: !root.password-visible;
+                        accepted => {
+                            AppState.submit-http-auth(AppState.prompt-task-id, AppState.prompt-username-draft, AppState.prompt-password-draft);
+                        }
+                    }
+                    MiesIconButton {
+                        y: (parent.height - self.height) / 2;
+                        icon-commands: root.password-visible ? AppIcons.eye-off : AppIcons.eye;
+                        icon-size: 16px;
+                        button-size: 36px;
+                        clicked => { root.password-visible = !root.password-visible; }
+                    }
+                }
+            }
+
+            Rectangle { height: 1px; background: AppTheme.border; }
+            Rectangle {
+                height: 54px;
+                background: AppTheme.surface;
+                HorizontalLayout {
+                    padding-left: AppTheme.space-4;
+                    padding-right: AppTheme.space-4;
+                    spacing: AppTheme.space-2;
+                    alignment: end;
+                    MiesTextButton {
+                        y: (parent.height - self.height) / 2;
+                        text: AppStrings.cancel;
+                        clicked => { AppState.dismiss-http-prompt(AppState.prompt-task-id); }
+                    }
+                    MiesPrimaryButton {
+                        y: (parent.height - self.height) / 2;
+                        text: AppStrings.http-sign-in-download;
+                        icon-commands: root.show-icons ? AppIcons.lock : "";
+                        enabled: AppState.prompt-username-draft != "" || AppState.prompt-password-draft != "";
+                        clicked => {
+                            AppState.submit-http-auth(AppState.prompt-task-id, AppState.prompt-username-draft, AppState.prompt-password-draft);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 2 = Insecure Redirect
+    if AppState.active-http-prompt-kind == 2 : DialogContainer {
+        title: AppStrings.unsafe-redirect-title;
+        subtitle: AppStrings.unsafe-redirect-subtitle;
+        close-requested => { AppState.dismiss-http-prompt(AppState.prompt-task-id); }
+
+        VerticalLayout {
+            VerticalLayout {
+                vertical-stretch: 1;
+                padding: AppTheme.space-4;
+                spacing: AppTheme.space-3;
+
+                Rectangle {
+                    border-radius: AppTheme.radius-button;
+                    border-width: AppTheme.border-width;
+                    border-color: AppTheme.accent.with-alpha(0.5);
+                    background: AppTheme.accent-container;
+                    HorizontalLayout {
+                        padding: AppTheme.space-3;
+                        spacing: AppTheme.space-2;
+                        MiesIcon {
+                            width: 18px;
+                            height: 18px;
+                            y: 2px;
+                            commands: AppIcons.alert-triangle;
+                            tint: AppTheme.accent;
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: AppStrings.unsafe-redirect-description;
+                            color: AppTheme.text-primary;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+
+                Rectangle {
+                    border-radius: AppTheme.radius-button;
+                    border-width: AppTheme.border-width;
+                    border-color: AppTheme.border;
+                    background: AppTheme.surface;
+                    VerticalLayout {
+                        padding: AppTheme.space-3;
+                        spacing: 4px;
+                        DetailInfoRow { label: AppStrings.files-label; value: AppState.prompt-file-name; }
+                        DetailInfoRow { label: AppStrings.unsafe-redirect-from-label; value: AppState.prompt-from-url; }
+                        DetailInfoRow { label: AppStrings.unsafe-redirect-to-label; value: AppState.prompt-to-url; }
+                    }
+                }
+            }
+
+            Rectangle { height: 1px; background: AppTheme.border; }
+            Rectangle {
+                height: 54px;
+                background: AppTheme.surface;
+                HorizontalLayout {
+                    padding-left: AppTheme.space-4;
+                    padding-right: AppTheme.space-4;
+                    spacing: AppTheme.space-2;
+                    alignment: end;
+                    MiesTextButton {
+                        y: (parent.height - self.height) / 2;
+                        text: AppStrings.cancel;
+                        clicked => { AppState.dismiss-http-prompt(AppState.prompt-task-id); }
+                    }
+                    MiesPrimaryButton {
+                        y: (parent.height - self.height) / 2;
+                        text: AppStrings.continue-anyway;
+                        icon-commands: root.show-icons ? AppIcons.alert-triangle : "";
+                        clicked => { AppState.approve-http-security(AppState.prompt-task-id); }
+                    }
+                }
+            }
+        }
+    }
+
+    // 3 = Untrusted SSL
+    if AppState.active-http-prompt-kind == 3 : DialogContainer {
+        title: AppStrings.untrusted-ssl-title;
+        subtitle: AppStrings.untrusted-ssl-subtitle;
+        close-requested => { AppState.dismiss-http-prompt(AppState.prompt-task-id); }
+
+        VerticalLayout {
+            VerticalLayout {
+                vertical-stretch: 1;
+                padding: AppTheme.space-4;
+                spacing: AppTheme.space-3;
+
+                Rectangle {
+                    border-radius: AppTheme.radius-button;
+                    border-width: AppTheme.border-width;
+                    border-color: AppTheme.accent.with-alpha(0.5);
+                    background: AppTheme.accent-container;
+                    HorizontalLayout {
+                        padding: AppTheme.space-3;
+                        spacing: AppTheme.space-2;
+                        MiesIcon {
+                            width: 18px;
+                            height: 18px;
+                            y: 2px;
+                            commands: AppIcons.alert-triangle;
+                            tint: AppTheme.accent;
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: AppStrings.untrusted-ssl-description;
+                            color: AppTheme.text-primary;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+
+                Rectangle {
+                    border-radius: AppTheme.radius-button;
+                    border-width: AppTheme.border-width;
+                    border-color: AppTheme.border;
+                    background: AppTheme.surface;
+                    VerticalLayout {
+                        padding: AppTheme.space-3;
+                        spacing: 4px;
+                        DetailInfoRow { label: AppStrings.files-label; value: AppState.prompt-file-name; }
+                        DetailInfoRow { label: AppStrings.host-label; value: AppState.prompt-host; }
+                        DetailInfoRow { label: AppStrings.ssl-reason-label; value: AppState.prompt-ssl-reason; }
+                        if AppState.prompt-ssl-issuer != "" : DetailInfoRow { label: AppStrings.ssl-issuer-label; value: AppState.prompt-ssl-issuer; }
+                        if AppState.prompt-ssl-fingerprint != "" : DetailInfoRow { label: AppStrings.ssl-fingerprint-label; value: AppState.prompt-ssl-fingerprint; }
+                    }
+                }
+            }
+
+            Rectangle { height: 1px; background: AppTheme.border; }
+            Rectangle {
+                height: 54px;
+                background: AppTheme.surface;
+                HorizontalLayout {
+                    padding-left: AppTheme.space-4;
+                    padding-right: AppTheme.space-4;
+                    spacing: AppTheme.space-2;
+                    alignment: end;
+                    MiesTextButton {
+                        y: (parent.height - self.height) / 2;
+                        text: AppStrings.cancel;
+                        clicked => { AppState.dismiss-http-prompt(AppState.prompt-task-id); }
+                    }
+                    MiesPrimaryButton {
+                        y: (parent.height - self.height) / 2;
+                        text: AppStrings.continue-anyway;
+                        icon-commands: root.show-icons ? AppIcons.shield-check : "";
+                        clicked => { AppState.approve-http-security(AppState.prompt-task-id); }
+                    }
+                }
+            }
+        }
+    }
+}
