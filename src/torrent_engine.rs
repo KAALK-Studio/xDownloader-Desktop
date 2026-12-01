@@ -103,7 +103,6 @@ impl TorrentEngine {
         let _ = std::fs::create_dir_all(&persistence_dir);
 
         let opts = SessionOptions {
-            disable_dht: false,
             fastresume: true,
             persistence: Some(SessionPersistenceConfig::Json {
                 folder: Some(persistence_dir),
@@ -122,7 +121,7 @@ impl TorrentEngine {
         let sess = Session::new_with_opts(default_dir, opts)
             .await
             .map_err(|e| format!("BitTorrent session init failed: {}", e))?;
-        let api = Api::new(sess.clone(), None, None);
+        let api = Api::new(sess.clone(), None);
 
         if let Ok(mut g) = self.session.lock() {
             *g = Some(sess.clone());
@@ -175,11 +174,14 @@ impl TorrentEngine {
         let (sess, api) = self.ensure_started().await.ok()?;
         let magnet_hash = extract_magnet_info_hash(magnet_uri);
         let magnet_trackers = extract_magnet_trackers(magnet_uri);
+        let preview_dir = storage::app_data_dir().join("magnet_preview");
+        let _ = std::fs::create_dir_all(&preview_dir);
 
         let opts = AddTorrentOptions {
             paused: true,
             overwrite: true,
-            list_only: true,
+            list_only: false,
+            output_folder: Some(preview_dir.to_string_lossy().to_string()),
             trackers: if magnet_trackers.is_empty() {
                 None
             } else {
@@ -195,55 +197,28 @@ impl TorrentEngine {
             .ok()?;
 
         match added {
+            AddTorrentResponse::Added(id, handle) => {
+                let result = Self::extract_parsed_from_api(&api, id, magnet_uri, &magnet_hash, &magnet_trackers);
+                drop(handle);
+                let _ = sess.delete(TorrentIdOrHash::Id(id), false).await;
+                result
+            }
+            AddTorrentResponse::AlreadyManaged(id, handle) => {
+                let result = Self::extract_parsed_from_api(&api, id, magnet_uri, &magnet_hash, &magnet_trackers);
+                drop(handle);
+                result
+            }
             AddTorrentResponse::ListOnly(list_only) => {
-                let mut files = Vec::new();
-                let mut total_bytes: u64 = 0;
-                if let Ok(details_val) = serde_json::to_value(&list_only.info) {
-                    if let Some(arr) = details_val.get("files").and_then(|v| v.as_array()) {
-                        for (idx, item) in arr.iter().enumerate() {
-                            let path_str = item
-                                .get("name")
-                                .and_then(|v| v.as_str())
-                                .or_else(|| item.get("path").and_then(|v| v.as_str()))
-                                .unwrap_or("file.bin")
-                                .replace('\\', "/");
-                            let len = item
-                                .get("length")
-                                .and_then(|v| v.as_u64())
-                                .unwrap_or(0);
-                            total_bytes += len;
-                            files.push(ParsedTorrentFileEntry {
-                                file_index: idx,
-                                relative_path: path_str,
-                                size_bytes: len,
-                            });
-                        }
-                    } else if let Some(len) = details_val.get("length").and_then(|v| v.as_u64()) {
-                        let single_name = details_val
-                            .get("name")
-                            .and_then(|v| v.as_str())
-                            .unwrap_or("magnet-transfer");
-                        total_bytes = len;
-                        files.push(ParsedTorrentFileEntry {
-                            file_index: 0,
-                            relative_path: single_name.to_string(),
-                            size_bytes: len,
-                        });
-                    }
-                }
                 let name = list_only
                     .info
-                    .name
-                    .as_ref()
+                    .name()
                     .map(|s| s.to_string())
                     .filter(|s| !s.is_empty())
                     .or_else(|| extract_magnet_display_name(magnet_uri))
                     .unwrap_or_else(|| "magnet-transfer".to_string());
-
                 let hash_hex = format!("{:?}", list_only.info_hash)
                     .trim_matches('"')
                     .to_ascii_lowercase();
-
                 Some(ParsedTorrentData {
                     name,
                     info_hash_hex: if hash_hex.len() == 40 {
@@ -251,41 +226,47 @@ impl TorrentEngine {
                     } else {
                         magnet_hash.unwrap_or_default()
                     },
-                    total_bytes,
+                    total_bytes: 0,
                     trackers: magnet_trackers,
-                    files,
-                    bencoded_bytes: Vec::new(),
-                })
-            }
-            AddTorrentResponse::Added(id, handle)
-            | AddTorrentResponse::AlreadyManaged(id, handle) => {
-                let details = api.api_torrent_details(TorrentIdOrHash::Id(id)).ok()?;
-                let val = serde_json::to_value(&details).ok()?;
-                let files = extract_files_from_details_json(&val);
-                let total_bytes: u64 = files.iter().map(|f| f.size_bytes).sum();
-                let name = val
-                    .get("name")
-                    .and_then(|v| v.as_str())
-                    .map(|s| s.to_string())
-                    .or_else(|| extract_magnet_display_name(magnet_uri))
-                    .unwrap_or_else(|| "magnet-transfer".to_string());
-                let hash_hex = val
-                    .get("info_hash")
-                    .and_then(|v| v.as_str())
-                    .map(|s| s.to_ascii_lowercase())
-                    .or(magnet_hash)
-                    .unwrap_or_default();
-                drop(handle);
-                Some(ParsedTorrentData {
-                    name,
-                    info_hash_hex: hash_hex,
-                    total_bytes,
-                    trackers: magnet_trackers,
-                    files,
+                    files: Vec::new(),
                     bencoded_bytes: Vec::new(),
                 })
             }
         }
+    }
+
+    fn extract_parsed_from_api(
+        api: &Api,
+        id: usize,
+        magnet_uri: &str,
+        magnet_hash: &Option<String>,
+        magnet_trackers: &[String],
+    ) -> Option<ParsedTorrentData> {
+        let details = api.api_torrent_details(TorrentIdOrHash::Id(id)).ok()?;
+        let val = serde_json::to_value(&details).ok()?;
+        let files = extract_files_from_details_json(&val);
+        let total_bytes: u64 = files.iter().map(|f| f.size_bytes).sum();
+        let name = val
+            .get("name")
+            .and_then(|v| v.as_str())
+            .filter(|s| !s.trim().is_empty())
+            .map(|s| s.to_string())
+            .or_else(|| extract_magnet_display_name(magnet_uri))
+            .unwrap_or_else(|| "magnet-transfer".to_string());
+        let hash_hex = val
+            .get("info_hash")
+            .and_then(|v| v.as_str())
+            .map(|s| s.to_ascii_lowercase())
+            .or_else(|| magnet_hash.clone())
+            .unwrap_or_default();
+        Some(ParsedTorrentData {
+            name,
+            info_hash_hex: hash_hex,
+            total_bytes,
+            trackers: magnet_trackers.to_vec(),
+            files,
+            bencoded_bytes: Vec::new(),
+        })
     }
 
     pub async fn prepare_torrent_task_from_source(&self, task: DownloadTask) -> DownloadTask {
@@ -840,11 +821,6 @@ fn extract_files_from_details_json(val: &serde_json::Value) -> Vec<ParsedTorrent
     let mut out = Vec::new();
     if let Some(arr) = val.get("files").and_then(|v| v.as_array()) {
         for (idx, item) in arr.iter().enumerate() {
-            let included = item
-                .get("included")
-                .and_then(|v| v.as_bool())
-                .unwrap_or(true);
-            let _ = included;
             let name = item
                 .get("name")
                 .and_then(|v| v.as_str())
