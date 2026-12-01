@@ -4,7 +4,10 @@ use crate::models::{DownloadSegment, DownloadStatus, DownloadTask, PendingHttpPr
 use crate::rate_limiter::{RollingSpeedMeter, TokenBucketRateLimiter};
 use crate::storage;
 use regex::Regex;
-use reqwest::header::{ACCEPT_RANGES, CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_RANGE, CONTENT_TYPE, ETAG, LAST_MODIFIED, RETRY_AFTER};
+use reqwest::header::{
+    ACCEPT_RANGES, CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_RANGE, CONTENT_TYPE, ETAG,
+    LAST_MODIFIED, RETRY_AFTER,
+};
 use reqwest::{Method, Response};
 use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
@@ -281,7 +284,8 @@ impl HttpDownloadRunner {
         (callbacks.on_progress)(&task.id, task.downloaded_bytes, task.total_bytes, 0, None);
 
         let clean_url = task.source_url.replace(' ', "%20");
-        let probe = Self::probe_remote_resource(&clean_url, &overrides, &security, &cancel_rx).await?;
+        let probe =
+            Self::probe_remote_resource(&clean_url, &overrides, &security, &cancel_rx).await?;
 
         if probe.is_torrent_payload {
             if let Some(bytes) = probe.torrent_bytes {
@@ -301,7 +305,7 @@ impl HttpDownloadRunner {
             task.total_bytes
         };
         let resolved_host = probe.final_host.unwrap_or_else(|| task.source_host.clone());
-        let mut accept_ranges = probe.accept_ranges && resolved_total > 0;
+        let accept_ranges = probe.accept_ranges && resolved_total > 0;
 
         let existing_segments = db.get_segments(&task.id);
         let part_file = storage::part_file_for_task(&task.id, &resolved_name);
@@ -433,7 +437,8 @@ impl HttpDownloadRunner {
                 break;
             }
             let (all_done, sum_downloaded) = if let Ok(guard) = job.segments.lock() {
-                let done = !guard.is_empty() && guard.iter().all(|s| s.completed.load(Ordering::Relaxed));
+                let done =
+                    !guard.is_empty() && guard.iter().all(|s| s.completed.load(Ordering::Relaxed));
                 let sum: u64 = guard.iter().map(|s| s.downloaded.load(Ordering::Relaxed)).sum();
                 (done, sum)
             } else {
@@ -469,7 +474,6 @@ impl HttpDownloadRunner {
                 .unwrap_or_else(|| HttpError::Fatal("Download interrupted".to_string()));
 
             if matches!(err, HttpError::MultiSegmentRejected { .. }) && desired_segments > 1 {
-                accept_ranges = false;
                 has_fatal.store(false, Ordering::Relaxed);
                 let _ = file.set_len(resolved_total);
                 let end = if resolved_total > 0 {
@@ -803,7 +807,10 @@ impl HttpDownloadRunner {
                         return Err(HttpError::Fatal(message));
                     }
                     attempt += 1;
-                    tokio::time::sleep(Duration::from_millis(delay_ms.unwrap_or_else(|| backoff_ms(attempt)))).await;
+                    tokio::time::sleep(Duration::from_millis(
+                        delay_ms.unwrap_or_else(|| backoff_ms(attempt)),
+                    ))
+                    .await;
                     continue;
                 }
                 Err(e) => return Err(e),
