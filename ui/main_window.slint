@@ -1,0 +1,132 @@
+import { DownloadRowData, StagedTorrentData, TorrentTreeRowData } from "types.slint";
+import { AppState, AppStrings, AppTheme } from "tokens.slint";
+import { MiesApplicationMenu } from "menu.slint";
+import { MiesRibbon } from "ribbon.slint";
+import { DownloadWorkspace, MiesStatusBar } from "workspace.slint";
+import { DownloadDialogsHost, HttpPromptDialogHost } from "dialogs.slint";
+
+export {
+    AppTheme,
+    AppStrings,
+    AppState,
+    DownloadRowData,
+    StagedTorrentData,
+    TorrentTreeRowData,
+}
+
+export component MainWindow inherits Window {
+    title: AppStrings.app-name;
+    default-font-family: AppTheme.font-family;
+    background: AppTheme.background;
+    min-width: 680px;
+    min-height: 540px;
+    preferred-width: 1180px;
+    preferred-height: 760px;
+
+    property <bool> use-persistent-side-menu: root.width >= 840px;
+
+    FocusScope {
+        width: parent.width;
+        height: parent.height;
+
+        key-pressed(ev) => {
+            if (ev.text == Key.Escape) {
+                if (AppState.active-http-prompt-kind != 0) {
+                    AppState.dismiss-http-prompt(AppState.prompt-task-id);
+                    return accept;
+                }
+                if (AppState.active-dialog != 0) {
+                    AppState.dismiss-dialog();
+                    return accept;
+                }
+                if (AppState.drawer-open) {
+                    AppState.drawer-open = false;
+                    return accept;
+                }
+                if (AppState.search-active) {
+                    AppState.toggle-search();
+                    return accept;
+                }
+                if (AppState.has-selection) {
+                    AppState.clear-selection();
+                    return accept;
+                }
+                if (AppState.ribbon-state == 1) {
+                    AppState.toggle-ribbon-collapse();
+                    return accept;
+                }
+            }
+            return reject;
+        }
+
+        // Main shell layout (switches side menu position cleanly for LTR vs RTL)
+        HorizontalLayout {
+            width: parent.width;
+            height: parent.height;
+
+            if root.use-persistent-side-menu && !AppTheme.is-rtl : MiesApplicationMenu {
+                height: parent.height;
+            }
+            if root.use-persistent-side-menu && !AppTheme.is-rtl : Rectangle {
+                width: 1px;
+                height: parent.height;
+                background: AppTheme.divider;
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                height: parent.height;
+
+                if AppState.show-ribbon : MiesRibbon {
+                    show-menu-button: !root.use-persistent-side-menu;
+                    open-menu => { AppState.drawer-open = true; }
+                }
+
+                DownloadWorkspace {
+                    vertical-stretch: 1;
+                    show-menu-button: !root.use-persistent-side-menu;
+                    open-menu => { AppState.drawer-open = true; }
+                }
+
+                if AppState.show-status-bar : MiesStatusBar {}
+            }
+
+            if root.use-persistent-side-menu && AppTheme.is-rtl : Rectangle {
+                width: 1px;
+                height: parent.height;
+                background: AppTheme.divider;
+            }
+            if root.use-persistent-side-menu && AppTheme.is-rtl : MiesApplicationMenu {
+                height: parent.height;
+            }
+        }
+
+        // Slide-over Drawer overlay on compact windows (< 840px)
+        if !root.use-persistent-side-menu && AppState.drawer-open : Rectangle {
+            width: parent.width;
+            height: parent.height;
+            background: AppTheme.background.with-alpha(0.65);
+
+            TouchArea {
+                clicked => { AppState.drawer-open = false; }
+            }
+
+            MiesApplicationMenu {
+                x: AppTheme.is-rtl ? (parent.width - self.width) : 0px;
+                y: 0px;
+                height: parent.height;
+            }
+        }
+
+        // Modal Dialogs & Interactive HTTP Prompts
+        if AppState.active-dialog != 0 : DownloadDialogsHost {
+            width: parent.width;
+            height: parent.height;
+        }
+
+        if AppState.active-http-prompt-kind != 0 : HttpPromptDialogHost {
+            width: parent.width;
+            height: parent.height;
+        }
+    }
+}
