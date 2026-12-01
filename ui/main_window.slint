@@ -1,3 +1,4 @@
+import { Palette } from "std-widgets.slint";
 import { DownloadRowData, StagedTorrentData, TorrentTreeRowData } from "types.slint";
 import { AppState, AppStrings, AppTheme } from "tokens.slint";
 import { MiesApplicationMenu } from "menu.slint";
@@ -14,8 +15,53 @@ export {
     TorrentTreeRowData,
 }
 
+export component AppTray inherits SystemTrayIcon {
+    in-out property <image> tray-icon-image;
+    in-out property <string> tray-tooltip: "xDownloader";
+    in-out property <string> show-label: "Show xDownloader";
+    in-out property <string> start-all-label: "Start All";
+    in-out property <string> stop-all-label: "Stop All";
+    in-out property <string> exit-label: "Exit";
+
+    callback toggle-window();
+    callback start-all();
+    callback stop-all();
+    callback exit-app();
+
+    icon: root.tray-icon-image;
+    tooltip: root.tray-tooltip;
+    title: "xDownloader";
+
+    clicked => { root.toggle-window(); }
+
+    Menu {
+        MenuItem {
+            title: root.show-label;
+            activated => { root.toggle-window(); }
+        }
+        MenuSeparator {}
+        MenuItem {
+            title: root.start-all-label;
+            activated => { root.start-all(); }
+        }
+        MenuItem {
+            title: root.stop-all-label;
+            activated => { root.stop-all(); }
+        }
+        MenuSeparator {}
+        MenuItem {
+            title: root.exit-label;
+            activated => { root.exit-app(); }
+        }
+    }
+}
+
 export component MainWindow inherits Window {
+    in-out property <image> app-icon;
+    out property <bool> system-is-dark: Palette.color-scheme == ColorScheme.dark;
+
     title: AppStrings.app-name;
+    icon: root.app-icon;
     default-font-family: AppTheme.font-family;
     background: AppTheme.background;
     min-width: 680px;
@@ -26,8 +72,10 @@ export component MainWindow inherits Window {
     property <bool> use-persistent-side-menu: root.width >= 840px;
 
     FocusScope {
-        width: parent.width;
-        height: parent.height;
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
 
         key-pressed(ev) => {
             if (ev.text == Key.Escape) {
@@ -61,21 +109,23 @@ export component MainWindow inherits Window {
 
         // Main shell layout (switches side menu position cleanly for LTR vs RTL)
         HorizontalLayout {
-            width: parent.width;
-            height: parent.height;
+            x: 0px;
+            y: 0px;
+            width: root.width;
+            height: root.height;
 
             if root.use-persistent-side-menu && !AppTheme.is-rtl : MiesApplicationMenu {
-                height: parent.height;
+                height: root.height;
             }
             if root.use-persistent-side-menu && !AppTheme.is-rtl : Rectangle {
                 width: 1px;
-                height: parent.height;
+                height: root.height;
                 background: AppTheme.divider;
             }
 
             VerticalLayout {
                 horizontal-stretch: 1;
-                height: parent.height;
+                height: root.height;
 
                 if AppState.show-ribbon : MiesRibbon {
                     show-menu-button: !root.use-persistent-side-menu;
@@ -93,18 +143,20 @@ export component MainWindow inherits Window {
 
             if root.use-persistent-side-menu && AppTheme.is-rtl : Rectangle {
                 width: 1px;
-                height: parent.height;
+                height: root.height;
                 background: AppTheme.divider;
             }
             if root.use-persistent-side-menu && AppTheme.is-rtl : MiesApplicationMenu {
-                height: parent.height;
+                height: root.height;
             }
         }
 
         // Slide-over Drawer overlay on compact windows (< 840px)
         if !root.use-persistent-side-menu && AppState.drawer-open : Rectangle {
-            width: parent.width;
-            height: parent.height;
+            x: 0px;
+            y: 0px;
+            width: root.width;
+            height: root.height;
             background: AppTheme.background.with-alpha(0.65);
 
             TouchArea {
@@ -112,21 +164,25 @@ export component MainWindow inherits Window {
             }
 
             MiesApplicationMenu {
-                x: AppTheme.is-rtl ? (parent.width - self.width) : 0px;
+                x: AppTheme.is-rtl ? (root.width - self.width) : 0px;
                 y: 0px;
-                height: parent.height;
+                height: root.height;
             }
         }
 
         // Modal Dialogs & Interactive HTTP Prompts
         if AppState.active-dialog != 0 : DownloadDialogsHost {
-            width: parent.width;
-            height: parent.height;
+            x: 0px;
+            y: 0px;
+            width: root.width;
+            height: root.height;
         }
 
         if AppState.active-http-prompt-kind != 0 : HttpPromptDialogHost {
-            width: parent.width;
-            height: parent.height;
+            x: 0px;
+            y: 0px;
+            width: root.width;
+            height: root.height;
         }
     }
 }
