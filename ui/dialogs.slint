@@ -92,7 +92,7 @@ component TorrentTreeBox inherits VerticalLayout {
         ScrollView {
             width: parent.width;
             height: parent.height;
-            viewport-width: self.width;
+            content-width: self.width;
 
             VerticalLayout {
                 padding: 4px;
@@ -288,7 +288,7 @@ export component DownloadDialogsHost inherits Rectangle {
         VerticalLayout {
             ScrollView {
                 vertical-stretch: 1;
-                viewport-width: self.width;
+                content-width: self.width;
 
                 VerticalLayout {
                     padding: AppTheme.space-4;
@@ -527,7 +527,7 @@ export component DownloadDialogsHost inherits Rectangle {
         VerticalLayout {
             ScrollView {
                 vertical-stretch: 1;
-                viewport-width: self.width;
+                content-width: self.width;
 
                 VerticalLayout {
                     padding: AppTheme.space-3;
@@ -950,7 +950,7 @@ export component DownloadDialogsHost inherits Rectangle {
                     ScrollView {
                         width: parent.width;
                         height: parent.height;
-                        viewport-width: self.width;
+                        content-width: self.width;
                         VerticalLayout {
                             padding: AppTheme.space-3;
                             Text {
