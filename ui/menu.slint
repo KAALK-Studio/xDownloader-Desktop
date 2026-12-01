@@ -1,0 +1,1238 @@
+import { ScrollView } from "std-widgets.slint";
+import { AppState, AppStrings, AppTheme } from "tokens.slint";
+import { AppIcons } from "icons.slint";
+import {
+    MiesAdaptiveActionButton,
+    MiesIcon,
+    MiesIconButton,
+    MiesStepper,
+    MiesSwitch,
+} from "components.slint";
+
+component AccordionHeader inherits Rectangle {
+    in property <string> icon-commands;
+    in property <string> title;
+    in property <bool> expanded;
+    callback clicked();
+
+    height: 28px;
+    border-radius: AppTheme.radius-small;
+    background: touch.has-hover ? AppTheme.surface : transparent;
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        spacing: AppTheme.space-2;
+        if !AppTheme.is-rtl : Rectangle {
+            width: 16px;
+            MiesIcon {
+                width: 16px;
+                height: 16px;
+                y: (parent.height - 16px) / 2;
+                commands: root.icon-commands;
+                tint: AppTheme.accent;
+            }
+        }
+        if AppTheme.is-rtl : Rectangle {
+            width: 16px;
+            MiesIcon {
+                width: 16px;
+                height: 16px;
+                y: (parent.height - 16px) / 2;
+                commands: root.expanded ? AppIcons.chevron-up : AppIcons.chevron-down;
+                tint: AppTheme.icon-secondary;
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.title;
+            color: AppTheme.text-primary;
+            font-size: 13.5px;
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-alignment: AppTheme.is-rtl ? right : left;
+        }
+        if !AppTheme.is-rtl : Rectangle {
+            width: 16px;
+            MiesIcon {
+                width: 16px;
+                height: 16px;
+                y: (parent.height - 16px) / 2;
+                commands: root.expanded ? AppIcons.chevron-up : AppIcons.chevron-down;
+                tint: AppTheme.icon-secondary;
+            }
+        }
+        if AppTheme.is-rtl : Rectangle {
+            width: 16px;
+            MiesIcon {
+                width: 16px;
+                height: 16px;
+                y: (parent.height - 16px) / 2;
+                commands: root.icon-commands;
+                tint: AppTheme.accent;
+            }
+        }
+    }
+}
+
+component AccordionHeaderWithSwitch inherits Rectangle {
+    in property <string> icon-commands;
+    in property <string> title;
+    in property <bool> expanded;
+    in property <bool> checked;
+    callback clicked();
+    callback toggled(bool);
+
+    height: 28px;
+    border-radius: AppTheme.radius-small;
+
+    HorizontalLayout {
+        spacing: AppTheme.space-2;
+        if !AppTheme.is-rtl : Rectangle {
+            width: 16px;
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.clicked(); }
+            }
+            MiesIcon {
+                width: 16px;
+                height: 16px;
+                y: (parent.height - 16px) / 2;
+                commands: root.icon-commands;
+                tint: AppTheme.accent;
+            }
+        }
+        if AppTheme.is-rtl : Rectangle {
+            width: 16px;
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.clicked(); }
+            }
+            MiesIcon {
+                width: 16px;
+                height: 16px;
+                y: (parent.height - 16px) / 2;
+                commands: root.expanded ? AppIcons.chevron-up : AppIcons.chevron-down;
+                tint: AppTheme.icon-secondary;
+            }
+        }
+        if AppTheme.is-rtl : MiesSwitch {
+            checked: root.checked;
+            y: (parent.height - self.height) / 2;
+            toggled(v) => { root.toggled(v); }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.clicked(); }
+            }
+            Text {
+                width: parent.width;
+                height: parent.height;
+                text: root.title;
+                color: AppTheme.text-primary;
+                font-size: 13.5px;
+                font-weight: 600;
+                vertical-alignment: center;
+                horizontal-alignment: AppTheme.is-rtl ? right : left;
+            }
+        }
+        if !AppTheme.is-rtl : MiesSwitch {
+            checked: root.checked;
+            y: (parent.height - self.height) / 2;
+            toggled(v) => { root.toggled(v); }
+        }
+        if !AppTheme.is-rtl : Rectangle {
+            width: 16px;
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.clicked(); }
+            }
+            MiesIcon {
+                width: 16px;
+                height: 16px;
+                y: (parent.height - 16px) / 2;
+                commands: root.expanded ? AppIcons.chevron-up : AppIcons.chevron-down;
+                tint: AppTheme.icon-secondary;
+            }
+        }
+        if AppTheme.is-rtl : Rectangle {
+            width: 16px;
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.clicked(); }
+            }
+            MiesIcon {
+                width: 16px;
+                height: 16px;
+                y: (parent.height - 16px) / 2;
+                commands: root.icon-commands;
+                tint: AppTheme.accent;
+            }
+        }
+    }
+}
+
+component MenuToggleRow inherits Rectangle {
+    in property <string> label;
+    in property <bool> checked;
+    in property <length> indent: 0px;
+    callback toggled(bool);
+
+    height: 30px;
+    HorizontalLayout {
+        padding-left: AppTheme.is-rtl ? 0px : root.indent;
+        padding-right: AppTheme.is-rtl ? root.indent : 0px;
+        spacing: AppTheme.space-2;
+
+        if AppTheme.is-rtl : MiesSwitch {
+            checked: root.checked;
+            y: (parent.height - self.height) / 2;
+            toggled(v) => { root.toggled(v); }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.label;
+            color: AppTheme.text-primary;
+            font-size: 12px;
+            vertical-alignment: center;
+            horizontal-alignment: AppTheme.is-rtl ? right : left;
+            overflow: elide;
+        }
+        if !AppTheme.is-rtl : MiesSwitch {
+            checked: root.checked;
+            y: (parent.height - self.height) / 2;
+            toggled(v) => { root.toggled(v); }
+        }
+    }
+}
+
+component MenuCard inherits Rectangle {
+    border-radius: AppTheme.radius-panel;
+    border-width: AppTheme.border-width;
+    border-color: AppTheme.border;
+    background: AppTheme.surface-elevated;
+
+    VerticalLayout {
+        padding: AppTheme.space-3;
+        @children
+    }
+}
+
+component SegmentedOption inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected;
+    callback clicked();
+
+    height: 30px;
+    horizontal-stretch: 1;
+    border-radius: AppTheme.radius-small;
+    border-width: selected ? AppTheme.border-width : 0px;
+    border-color: selected ? AppTheme.border : transparent;
+    background: selected ? AppTheme.surface-elevated : (touch.has-hover ? AppTheme.surface.with-alpha(0.5) : transparent);
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    Text {
+        width: parent.width;
+        height: parent.height;
+        text: root.label;
+        color: root.selected ? AppTheme.text-primary : AppTheme.text-secondary;
+        font-size: 11px;
+        font-weight: root.selected ? 500 : 400;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+component TimeStepperRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> formatted-time;
+    callback decrease();
+    callback increase();
+
+    height: 32px;
+    alignment: space-between;
+
+    if AppTheme.is-rtl : Rectangle {
+        height: 32px;
+        border-radius: AppTheme.radius-button;
+        border-width: AppTheme.border-width;
+        border-color: AppTheme.border;
+        background: AppTheme.surface;
+        HorizontalLayout {
+            MiesIconButton {
+                icon-commands: AppIcons.minus;
+                icon-size: 14px;
+                button-size: 30px;
+                clicked => { root.decrease(); }
+            }
+            Text {
+                text: root.formatted-time;
+                color: AppTheme.text-primary;
+                font-size: 13px;
+                font-weight: 500;
+                vertical-alignment: center;
+                horizontal-alignment: center;
+                min-width: 48px;
+            }
+            MiesIconButton {
+                icon-commands: AppIcons.plus;
+                icon-size: 14px;
+                button-size: 30px;
+                clicked => { root.increase(); }
+            }
+        }
+    }
+
+    Text {
+        text: root.label;
+        color: AppTheme.text-secondary;
+        font-size: 12px;
+        vertical-alignment: center;
+    }
+
+    if !AppTheme.is-rtl : Rectangle {
+        height: 32px;
+        border-radius: AppTheme.radius-button;
+        border-width: AppTheme.border-width;
+        border-color: AppTheme.border;
+        background: AppTheme.surface;
+        HorizontalLayout {
+            MiesIconButton {
+                icon-commands: AppIcons.minus;
+                icon-size: 14px;
+                button-size: 30px;
+                clicked => { root.decrease(); }
+            }
+            Text {
+                text: root.formatted-time;
+                color: AppTheme.text-primary;
+                font-size: 13px;
+                font-weight: 500;
+                vertical-alignment: center;
+                horizontal-alignment: center;
+                min-width: 48px;
+            }
+            MiesIconButton {
+                icon-commands: AppIcons.plus;
+                icon-size: 14px;
+                button-size: 30px;
+                clicked => { root.increase(); }
+            }
+        }
+    }
+}
+
+export component MiesApplicationMenu inherits Rectangle {
+    width: 312px;
+    background: AppTheme.background;
+
+    property <bool> is-ribbon-expanded: AppState.show-ribbon && AppState.ribbon-state != 0;
+    property <bool> show-icons: !AppState.show-button-labels || AppState.show-button-icons;
+
+    VerticalLayout {
+        // Tier 1: Brand header synchronized 1:1 with Ribbon Tabs Row (48px)
+        Rectangle {
+            height: 48px;
+            background: AppTheme.background;
+
+            HorizontalLayout {
+                padding-left: AppTheme.space-2;
+                padding-right: AppTheme.space-2;
+                spacing: AppTheme.space-2;
+                alignment: AppTheme.is-rtl ? end : start;
+
+                if !AppTheme.is-rtl : Rectangle {
+                    width: 26px;
+                    height: 26px;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: AppTheme.radius-button;
+                    border-width: AppTheme.border-width;
+                    border-color: AppTheme.border;
+                    background: AppTheme.surface-elevated;
+
+                    MiesIcon {
+                        width: 16px;
+                        height: 16px;
+                        x: 5px;
+                        y: 5px;
+                        commands: AppIcons.brand-logo;
+                        tint: AppTheme.text-primary;
+                    }
+                }
+                if AppTheme.is-rtl : Text {
+                    text: AppStrings.version-label;
+                    color: AppTheme.accent;
+                    font-size: 11.5px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: AppStrings.menu-brand-title;
+                    color: AppTheme.text-primary;
+                    font-size: 15px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+                if !AppTheme.is-rtl : Text {
+                    text: AppStrings.version-label;
+                    color: AppTheme.accent;
+                    font-size: 11.5px;
+                    font-weight: 600;
+                    vertical-alignment: center;
+                }
+                if AppTheme.is-rtl : Rectangle {
+                    width: 26px;
+                    height: 26px;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: AppTheme.radius-button;
+                    border-width: AppTheme.border-width;
+                    border-color: AppTheme.border;
+                    background: AppTheme.surface-elevated;
+
+                    MiesIcon {
+                        width: 16px;
+                        height: 16px;
+                        x: 5px;
+                        y: 5px;
+                        commands: AppIcons.brand-logo;
+                        tint: AppTheme.text-primary;
+                    }
+                }
+            }
+        }
+
+        Rectangle { height: 1px; background: AppTheme.border; }
+
+        // Tier 2: Options sub-row synchronized 1:1 with Ribbon Command Strip (48px)
+        if is-ribbon-expanded : VerticalLayout {
+            Rectangle {
+                height: 48px;
+                background: AppTheme.surface;
+                HorizontalLayout {
+                    padding-left: AppTheme.space-2;
+                    padding-right: AppTheme.space-2;
+                    Text {
+                        width: parent.width - AppTheme.space-4;
+                        text: AppStrings.app-subtitle;
+                        color: AppTheme.text-secondary;
+                        font-size: 12.5px;
+                        vertical-alignment: center;
+                        horizontal-alignment: AppTheme.is-rtl ? right : left;
+                    }
+                }
+            }
+            Rectangle { height: 1px; background: AppTheme.border; }
+        }
+
+        // Scrollable Accordion Cards (8px outer margins, 9px panel radius)
+        ScrollView {
+            vertical-stretch: 1;
+            viewport-width: self.width;
+
+            VerticalLayout {
+                padding: AppTheme.space-2;
+                spacing: AppTheme.space-2;
+                alignment: start;
+
+                // Section 0: Settings
+                MenuCard {
+                    AccordionHeader {
+                        icon-commands: AppIcons.settings;
+                        title: AppStrings.settings;
+                        expanded: AppState.expanded-menu-section == 0;
+                        clicked => { AppState.toggle-menu-section(0); }
+                    }
+
+                    if AppState.expanded-menu-section == 0 : VerticalLayout {
+                        padding-top: AppTheme.space-3;
+                        spacing: AppTheme.space-2;
+
+                        Text {
+                            text: AppStrings.download-folder;
+                            color: AppTheme.text-secondary;
+                            font-size: 12px;
+                            horizontal-alignment: AppTheme.is-rtl ? right : left;
+                        }
+
+                        Rectangle {
+                            height: 34px;
+                            border-radius: AppTheme.radius-button;
+                            border-width: AppTheme.border-width;
+                            border-color: AppTheme.border;
+                            background: folder-touch.has-hover ? AppTheme.surface-elevated : AppTheme.surface;
+
+                            folder-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { AppState.browse-default-folder(); }
+                            }
+
+                            HorizontalLayout {
+                                padding-left: AppTheme.space-2;
+                                padding-right: AppTheme.space-2;
+                                spacing: AppTheme.space-2;
+
+                                if AppTheme.is-rtl : Text {
+                                    text: AppStrings.browse;
+                                    color: AppTheme.accent;
+                                    font-size: 11px;
+                                    font-weight: 500;
+                                    vertical-alignment: center;
+                                }
+                                if !AppTheme.is-rtl : Rectangle {
+                                    width: 16px;
+                                    MiesIcon {
+                                        width: 16px;
+                                        height: 16px;
+                                        y: (parent.height - 16px) / 2;
+                                        commands: AppIcons.folder;
+                                        tint: AppTheme.accent;
+                                    }
+                                }
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: AppState.default-download-folder;
+                                    color: AppTheme.text-primary;
+                                    font-size: 12px;
+                                    vertical-alignment: center;
+                                    horizontal-alignment: AppTheme.is-rtl ? right : left;
+                                    overflow: elide;
+                                }
+                                if AppTheme.is-rtl : Rectangle {
+                                    width: 16px;
+                                    MiesIcon {
+                                        width: 16px;
+                                        height: 16px;
+                                        y: (parent.height - 16px) / 2;
+                                        commands: AppIcons.folder;
+                                        tint: AppTheme.accent;
+                                    }
+                                }
+                                if !AppTheme.is-rtl : Text {
+                                    text: AppStrings.browse;
+                                    color: AppTheme.accent;
+                                    font-size: 11px;
+                                    font-weight: 500;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+
+                        MenuToggleRow {
+                            label: AppStrings.auto-start-queue;
+                            checked: AppState.auto-start-queue;
+                            toggled(v) => { AppState.toggle-auto-start(v); }
+                        }
+
+                        MenuToggleRow {
+                            label: AppStrings.minimize-to-tray;
+                            checked: AppState.minimize-to-tray;
+                            toggled(v) => { AppState.toggle-minimize-to-tray(v); }
+                        }
+
+                        Rectangle { height: 1px; background: AppTheme.border; }
+
+                        HorizontalLayout {
+                            alignment: space-between;
+                            if AppTheme.is-rtl : MiesStepper {
+                                value-text: AppState.default-segments;
+                                can-decrease: AppState.default-segments > 1;
+                                can-increase: AppState.default-segments < 32;
+                                decrease => { AppState.adjust-default-segments(-1); }
+                                increase => { AppState.adjust-default-segments(1); }
+                            }
+                            Text {
+                                text: AppStrings.segments;
+                                color: AppTheme.text-secondary;
+                                font-size: 12px;
+                                vertical-alignment: center;
+                            }
+                            if !AppTheme.is-rtl : MiesStepper {
+                                value-text: AppState.default-segments;
+                                can-decrease: AppState.default-segments > 1;
+                                can-increase: AppState.default-segments < 32;
+                                decrease => { AppState.adjust-default-segments(-1); }
+                                increase => { AppState.adjust-default-segments(1); }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            alignment: space-between;
+                            if AppTheme.is-rtl : MiesStepper {
+                                value-text: AppState.max-concurrent;
+                                can-decrease: AppState.max-concurrent > 1;
+                                can-increase: AppState.max-concurrent < 32;
+                                decrease => { AppState.adjust-max-concurrent(-1); }
+                                increase => { AppState.adjust-max-concurrent(1); }
+                            }
+                            Text {
+                                text: AppStrings.parallel-slots;
+                                color: AppTheme.text-secondary;
+                                font-size: 12px;
+                                vertical-alignment: center;
+                            }
+                            if !AppTheme.is-rtl : MiesStepper {
+                                value-text: AppState.max-concurrent;
+                                can-decrease: AppState.max-concurrent > 1;
+                                can-increase: AppState.max-concurrent < 32;
+                                decrease => { AppState.adjust-max-concurrent(-1); }
+                                increase => { AppState.adjust-max-concurrent(1); }
+                            }
+                        }
+                    }
+                }
+
+                // Section 1: Interface
+                MenuCard {
+                    AccordionHeader {
+                        icon-commands: AppIcons.palette;
+                        title: AppStrings.appearance;
+                        expanded: AppState.expanded-menu-section == 1;
+                        clicked => { AppState.toggle-menu-section(1); }
+                    }
+
+                    if AppState.expanded-menu-section == 1 : VerticalLayout {
+                        padding-top: AppTheme.space-3;
+                        spacing: AppTheme.space-2;
+
+                        Text {
+                            text: AppStrings.language-label;
+                            color: AppTheme.text-secondary;
+                            font-size: 11px;
+                            horizontal-alignment: AppTheme.is-rtl ? right : left;
+                        }
+
+                        Rectangle {
+                            height: 36px;
+                            border-radius: AppTheme.radius-button;
+                            border-width: AppTheme.border-width;
+                            border-color: AppTheme.border;
+                            background: AppTheme.background;
+
+                            HorizontalLayout {
+                                padding: 3px;
+                                spacing: 3px;
+                                SegmentedOption {
+                                    label: "English";
+                                    selected: AppState.language-index == 0;
+                                    clicked => { AppState.select-language(0); }
+                                }
+                                SegmentedOption {
+                                    label: "فارسی";
+                                    selected: AppState.language-index == 1;
+                                    clicked => { AppState.select-language(1); }
+                                }
+                            }
+                        }
+
+                        Text {
+                            text: AppStrings.theme-label;
+                            color: AppTheme.text-secondary;
+                            font-size: 11px;
+                            horizontal-alignment: AppTheme.is-rtl ? right : left;
+                        }
+
+                        Rectangle {
+                            height: 36px;
+                            border-radius: AppTheme.radius-button;
+                            border-width: AppTheme.border-width;
+                            border-color: AppTheme.border;
+                            background: AppTheme.background;
+
+                            HorizontalLayout {
+                                padding: 3px;
+                                spacing: 3px;
+                                SegmentedOption {
+                                    label: AppStrings.theme-system;
+                                    selected: AppState.theme-mode == 0;
+                                    clicked => { AppState.select-theme-mode(0); }
+                                }
+                                SegmentedOption {
+                                    label: AppStrings.theme-light;
+                                    selected: AppState.theme-mode == 1;
+                                    clicked => { AppState.select-theme-mode(1); }
+                                }
+                                SegmentedOption {
+                                    label: AppStrings.theme-dark;
+                                    selected: AppState.theme-mode == 2;
+                                    clicked => { AppState.select-theme-mode(2); }
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            alignment: space-between;
+                            if AppTheme.is-rtl : Text {
+                                text: AppStrings.accent-label-text;
+                                color: AppTheme.accent;
+                                font-size: 11px;
+                            }
+                            Text {
+                                text: AppStrings.accent-color;
+                                color: AppTheme.text-secondary;
+                                font-size: 11px;
+                            }
+                            if !AppTheme.is-rtl : Text {
+                                text: AppStrings.accent-label-text;
+                                color: AppTheme.accent;
+                                font-size: 11px;
+                            }
+                        }
+
+                        HorizontalLayout {
+                            alignment: space-between;
+                            for idx in [0, 1, 2, 3, 4, 5, 6, 7] : Rectangle {
+                                width: 26px;
+                                height: 26px;
+                                border-radius: 13px;
+                                border-width: AppTheme.accent-index == idx ? 2px : 1px;
+                                border-color: AppTheme.accent-index == idx ? AppTheme.text-primary : AppTheme.border;
+                                background: AppTheme.accent-dark-colors[idx];
+
+                                TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { AppState.select-accent(idx); }
+                                }
+
+                                if AppTheme.accent-index == idx : Rectangle {
+                                    width: 6px;
+                                    height: 6px;
+                                    x: 10px;
+                                    y: 10px;
+                                    border-radius: 3px;
+                                    background: AppTheme.on-accent;
+                                }
+                            }
+                        }
+
+                        Rectangle { height: 1px; background: AppTheme.border; }
+
+                        MenuToggleRow {
+                            label: AppStrings.show-ribbon;
+                            checked: AppState.show-ribbon;
+                            toggled(v) => { AppState.toggle-show-ribbon(v); }
+                        }
+                        MenuToggleRow {
+                            label: AppStrings.expand-ribbon-label;
+                            checked: AppState.ribbon-state != 0;
+                            toggled(v) => { AppState.toggle-expand-ribbon(v); }
+                        }
+                        MenuToggleRow {
+                            label: AppStrings.auto-hide-ribbon;
+                            checked: AppState.auto-hide-ribbon;
+                            toggled(v) => { AppState.toggle-auto-hide-ribbon(v); }
+                        }
+                        MenuToggleRow {
+                            label: AppStrings.show-status-bar;
+                            checked: AppState.show-status-bar;
+                            toggled(v) => { AppState.toggle-show-status-bar(v); }
+                        }
+                        MenuToggleRow {
+                            label: AppStrings.show-button-labels;
+                            checked: AppState.show-button-labels;
+                            toggled(v) => { AppState.toggle-show-button-labels(v); }
+                        }
+                        if AppState.show-button-labels : MenuToggleRow {
+                            label: AppStrings.show-button-icons;
+                            checked: AppState.show-button-icons;
+                            indent: AppTheme.space-3;
+                            toggled(v) => { AppState.toggle-show-button-icons(v); }
+                        }
+                    }
+                }
+
+                // Section 2: Scheduler
+                MenuCard {
+                    AccordionHeaderWithSwitch {
+                        icon-commands: AppIcons.clock;
+                        title: AppStrings.scheduler;
+                        expanded: AppState.expanded-menu-section == 2;
+                        checked: AppState.scheduler-enabled;
+                        clicked => { AppState.toggle-menu-section(2); }
+                        toggled(v) => { AppState.toggle-scheduler(v); }
+                    }
+
+                    if AppState.expanded-menu-section == 2 && AppState.scheduler-enabled : VerticalLayout {
+                        padding-top: AppTheme.space-3;
+                        spacing: AppTheme.space-2;
+
+                        TimeStepperRow {
+                            label: AppStrings.start-time;
+                            formatted-time: AppState.schedule-start-formatted;
+                            decrease => { AppState.adjust-schedule-start(-15); }
+                            increase => { AppState.adjust-schedule-start(15); }
+                        }
+                        TimeStepperRow {
+                            label: AppStrings.end-time;
+                            formatted-time: AppState.schedule-end-formatted;
+                            decrease => { AppState.adjust-schedule-end(-15); }
+                            increase => { AppState.adjust-schedule-end(15); }
+                        }
+                    }
+                }
+
+                // Section 3: Speed Limiter
+                MenuCard {
+                    AccordionHeaderWithSwitch {
+                        icon-commands: AppIcons.gauge;
+                        title: AppStrings.speed-limiter;
+                        expanded: AppState.expanded-menu-section == 3;
+                        checked: AppState.speed-limiter-enabled;
+                        clicked => { AppState.toggle-menu-section(3); }
+                        toggled(v) => { AppState.toggle-speed-limiter(v); }
+                    }
+
+                    if AppState.expanded-menu-section == 3 && AppState.speed-limiter-enabled : VerticalLayout {
+                        padding-top: AppTheme.space-3;
+                        spacing: AppTheme.space-2;
+
+                        HorizontalLayout {
+                            alignment: space-between;
+                            Text {
+                                text: AppStrings.download-label;
+                                color: AppTheme.text-secondary;
+                                font-size: 12px;
+                                vertical-alignment: center;
+                            }
+                            HorizontalLayout {
+                                spacing: 4px;
+                                Rectangle {
+                                    width: 48px;
+                                    height: 28px;
+                                    border-radius: AppTheme.radius-button;
+                                    border-width: AppTheme.border-width;
+                                    border-color: AppState.download-limit-unit == 0 ? AppTheme.accent : AppTheme.border;
+                                    background: AppState.download-limit-unit == 0 ? AppTheme.accent-container : AppTheme.surface;
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { AppState.select-download-limit-unit(0); }
+                                    }
+                                    Text {
+                                        width: parent.width;
+                                        height: parent.height;
+                                        text: "KB/s";
+                                        color: AppState.download-limit-unit == 0 ? AppTheme.text-primary : AppTheme.text-secondary;
+                                        font-size: 11px;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                                Rectangle {
+                                    width: 48px;
+                                    height: 28px;
+                                    border-radius: AppTheme.radius-button;
+                                    border-width: AppTheme.border-width;
+                                    border-color: AppState.download-limit-unit == 1 ? AppTheme.accent : AppTheme.border;
+                                    background: AppState.download-limit-unit == 1 ? AppTheme.accent-container : AppTheme.surface;
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { AppState.select-download-limit-unit(1); }
+                                    }
+                                    Text {
+                                        width: parent.width;
+                                        height: parent.height;
+                                        text: "MB/s";
+                                        color: AppState.download-limit-unit == 1 ? AppTheme.text-primary : AppTheme.text-secondary;
+                                        font-size: 11px;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            alignment: space-between;
+                            Text {
+                                text: AppStrings.cap-label;
+                                color: AppTheme.text-tertiary;
+                                font-size: 11px;
+                                vertical-alignment: center;
+                            }
+                            MiesStepper {
+                                value-text: AppState.download-limit-value + (AppState.download-limit-unit == 1 ? " MB/s" : " KB/s");
+                                can-decrease: AppState.download-limit-value > 1;
+                                can-increase: AppState.download-limit-unit == 0 ? AppState.download-limit-value < 50000 : AppState.download-limit-value < 500;
+                                decrease => { AppState.adjust-download-limit(AppState.download-limit-unit == 0 ? -64 : -1); }
+                                increase => { AppState.adjust-download-limit(AppState.download-limit-unit == 0 ? 64 : 1); }
+                            }
+                        }
+
+                        Rectangle { height: 1px; background: AppTheme.border; }
+
+                        HorizontalLayout {
+                            alignment: space-between;
+                            Text {
+                                text: AppStrings.upload-label;
+                                color: AppTheme.text-secondary;
+                                font-size: 12px;
+                                vertical-alignment: center;
+                            }
+                            HorizontalLayout {
+                                spacing: 4px;
+                                Rectangle {
+                                    width: 48px;
+                                    height: 28px;
+                                    border-radius: AppTheme.radius-button;
+                                    border-width: AppTheme.border-width;
+                                    border-color: AppState.upload-limit-unit == 0 ? AppTheme.accent : AppTheme.border;
+                                    background: AppState.upload-limit-unit == 0 ? AppTheme.accent-container : AppTheme.surface;
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { AppState.select-upload-limit-unit(0); }
+                                    }
+                                    Text {
+                                        width: parent.width;
+                                        height: parent.height;
+                                        text: "KB/s";
+                                        color: AppState.upload-limit-unit == 0 ? AppTheme.text-primary : AppTheme.text-secondary;
+                                        font-size: 11px;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                                Rectangle {
+                                    width: 48px;
+                                    height: 28px;
+                                    border-radius: AppTheme.radius-button;
+                                    border-width: AppTheme.border-width;
+                                    border-color: AppState.upload-limit-unit == 1 ? AppTheme.accent : AppTheme.border;
+                                    background: AppState.upload-limit-unit == 1 ? AppTheme.accent-container : AppTheme.surface;
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { AppState.select-upload-limit-unit(1); }
+                                    }
+                                    Text {
+                                        width: parent.width;
+                                        height: parent.height;
+                                        text: "MB/s";
+                                        color: AppState.upload-limit-unit == 1 ? AppTheme.text-primary : AppTheme.text-secondary;
+                                        font-size: 11px;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            alignment: space-between;
+                            Text {
+                                text: AppStrings.cap-label;
+                                color: AppTheme.text-tertiary;
+                                font-size: 11px;
+                                vertical-alignment: center;
+                            }
+                            MiesStepper {
+                                value-text: AppState.upload-limit-value + (AppState.upload-limit-unit == 1 ? " MB/s" : " KB/s");
+                                can-decrease: AppState.upload-limit-value > 1;
+                                can-increase: AppState.upload-limit-unit == 0 ? AppState.upload-limit-value < 50000 : AppState.upload-limit-value < 500;
+                                decrease => { AppState.adjust-upload-limit(AppState.upload-limit-unit == 0 ? -64 : -1); }
+                                increase => { AppState.adjust-upload-limit(AppState.upload-limit-unit == 0 ? 64 : 1); }
+                            }
+                        }
+                    }
+                }
+
+                // Section 4: Speed Monitor (8s moving average sampled every 0.5s)
+                MenuCard {
+                    AccordionHeader {
+                        icon-commands: AppIcons.activity;
+                        title: AppStrings.speed-monitor;
+                        expanded: AppState.expanded-menu-section == 4;
+                        clicked => { AppState.toggle-menu-section(4); }
+                    }
+
+                    if AppState.expanded-menu-section == 4 : VerticalLayout {
+                        padding-top: AppTheme.space-3;
+                        spacing: AppTheme.space-2;
+
+                        // Legend strip
+                        Rectangle {
+                            height: 26px;
+                            border-radius: AppTheme.radius-button;
+                            border-width: AppTheme.border-width;
+                            border-color: AppTheme.border;
+                            background: AppTheme.surface;
+
+                            HorizontalLayout {
+                                padding-left: AppTheme.space-2;
+                                padding-right: AppTheme.space-2;
+                                alignment: space-between;
+
+                                HorizontalLayout {
+                                    spacing: AppTheme.space-2;
+                                    HorizontalLayout {
+                                        spacing: 4px;
+                                        Rectangle {
+                                            width: 10px;
+                                            height: 10px;
+                                            y: (parent.height - 10px) / 2;
+                                            border-radius: 2px;
+                                            border-width: 1px;
+                                            border-color: AppTheme.chart-system-green;
+                                            background: AppTheme.chart-system-green.with-alpha(0.50);
+                                        }
+                                        Text {
+                                            text: "\u{2193} " + AppStrings.download-label;
+                                            color: AppTheme.text-secondary;
+                                            font-size: 10.5px;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                    HorizontalLayout {
+                                        spacing: 4px;
+                                        Rectangle {
+                                            width: 10px;
+                                            height: 10px;
+                                            y: (parent.height - 10px) / 2;
+                                            border-radius: 2px;
+                                            border-width: 1px;
+                                            border-color: AppTheme.chart-app-blue;
+                                            background: AppTheme.chart-app-blue.with-alpha(0.50);
+                                        }
+                                        Text {
+                                            text: "\u{2191} " + AppStrings.upload-label;
+                                            color: AppTheme.text-secondary;
+                                            font-size: 10.5px;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    text: AppStrings.speed-avg-window;
+                                    color: AppTheme.accent;
+                                    font-size: 10px;
+                                    font-weight: 500;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+
+                        // Chart Card
+                        Rectangle {
+                            border-radius: AppTheme.radius-button;
+                            border-width: AppTheme.border-width;
+                            border-color: AppTheme.border;
+                            background: AppTheme.surface;
+
+                            VerticalLayout {
+                                padding: AppTheme.space-2;
+                                spacing: 6px;
+
+                                HorizontalLayout {
+                                    alignment: space-between;
+                                    Text {
+                                        text: AppStrings.speed-monitor;
+                                        color: AppTheme.text-primary;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                    }
+                                    Text {
+                                        text: AppState.speed-monitor-readout;
+                                        color: AppTheme.accent;
+                                        font-size: 10.5px;
+                                        font-weight: 500;
+                                    }
+                                }
+
+                                Rectangle {
+                                    height: 96px;
+                                    border-radius: AppTheme.radius-small;
+                                    border-width: AppTheme.border-width;
+                                    border-color: AppTheme.border;
+                                    background: AppTheme.background;
+                                    clip: true;
+
+                                    // 4x6 grid
+                                    for r in [1, 2, 3] : Rectangle {
+                                        x: 0px;
+                                        y: parent.height * (r / 4);
+                                        width: parent.width;
+                                        height: 1px;
+                                        background: AppTheme.divider.with-alpha(0.70);
+                                    }
+                                    for c in [1, 2, 3, 4, 5] : Rectangle {
+                                        x: parent.width * (c / 6);
+                                        y: 0px;
+                                        width: 1px;
+                                        height: parent.height;
+                                        background: AppTheme.divider.with-alpha(0.70);
+                                    }
+
+                                    // Upload fill & line (50% opacity)
+                                    Path {
+                                        width: parent.width;
+                                        height: parent.height;
+                                        viewbox-x: 0;
+                                        viewbox-y: 0;
+                                        viewbox-width: 240;
+                                        viewbox-height: 80;
+                                        fill: AppTheme.chart-app-blue.with-alpha(0.50);
+                                        stroke: transparent;
+                                        commands: AppState.speed-ul-fill-path;
+                                    }
+                                    Path {
+                                        width: parent.width;
+                                        height: parent.height;
+                                        viewbox-x: 0;
+                                        viewbox-y: 0;
+                                        viewbox-width: 240;
+                                        viewbox-height: 80;
+                                        fill: transparent;
+                                        stroke: AppTheme.chart-app-blue;
+                                        stroke-width: 1.5px;
+                                        stroke-line-cap: round;
+                                        stroke-line-join: round;
+                                        commands: AppState.speed-ul-line-path;
+                                    }
+
+                                    // Download fill & line (50% opacity)
+                                    Path {
+                                        width: parent.width;
+                                        height: parent.height;
+                                        viewbox-x: 0;
+                                        viewbox-y: 0;
+                                        viewbox-width: 240;
+                                        viewbox-height: 80;
+                                        fill: AppTheme.chart-system-green.with-alpha(0.50);
+                                        stroke: transparent;
+                                        commands: AppState.speed-dl-fill-path;
+                                    }
+                                    Path {
+                                        width: parent.width;
+                                        height: parent.height;
+                                        viewbox-x: 0;
+                                        viewbox-y: 0;
+                                        viewbox-width: 240;
+                                        viewbox-height: 80;
+                                        fill: transparent;
+                                        stroke: AppTheme.chart-system-green;
+                                        stroke-width: 1.5px;
+                                        stroke-line-cap: round;
+                                        stroke-line-join: round;
+                                        commands: AppState.speed-dl-line-path;
+                                    }
+                                }
+
+                                HorizontalLayout {
+                                    alignment: space-between;
+                                    Text {
+                                        text: AppState.speed-monitor-scale-text;
+                                        color: AppTheme.text-secondary;
+                                        font-size: 10px;
+                                    }
+                                    Text {
+                                        text: "30s";
+                                        color: AppTheme.text-tertiary;
+                                        font-size: 10px;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Bottom Bar: Status-Bar-aligned footer with Developer link, Copyright & Exit
+        Rectangle { height: 1px; background: AppTheme.border; }
+        Rectangle {
+            height: AppTheme.status-bar-height;
+            background: AppTheme.background;
+
+            HorizontalLayout {
+                padding-left: AppTheme.is-rtl ? AppTheme.space-2 : AppTheme.space-3;
+                padding-right: AppTheme.is-rtl ? AppTheme.space-3 : AppTheme.space-2;
+                spacing: AppTheme.space-2;
+
+                if AppTheme.is-rtl : Rectangle {
+                    MiesAdaptiveActionButton {
+                        y: (parent.height - self.height) / 2;
+                        icon-commands: AppIcons.log-out;
+                        label: AppStrings.exit;
+                        show-label: AppState.show-button-labels;
+                        show-icon: root.show-icons;
+                        button-height: 36px;
+                        icon-size: 18px;
+                        surface-background: true;
+                        clicked => { AppState.exit-app(); }
+                    }
+                }
+
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 2px;
+
+                    HorizontalLayout {
+                        alignment: AppTheme.is-rtl ? end : start;
+                        if AppTheme.is-rtl : Rectangle {
+                            border-radius: AppTheme.radius-small;
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { AppState.open-studio-website(); }
+                            }
+                            Text {
+                                text: AppStrings.studio-name;
+                                color: AppTheme.accent;
+                                font-size: 10.5px;
+                                font-weight: 500;
+                            }
+                        }
+                        Text {
+                            text: AppStrings.developed-by-prefix;
+                            color: AppTheme.text-secondary;
+                            font-size: 10.5px;
+                        }
+                        if !AppTheme.is-rtl : Rectangle {
+                            border-radius: AppTheme.radius-small;
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { AppState.open-studio-website(); }
+                            }
+                            Text {
+                                text: AppStrings.studio-name;
+                                color: AppTheme.accent;
+                                font-size: 10.5px;
+                                font-weight: 500;
+                            }
+                        }
+                    }
+
+                    Text {
+                        text: AppStrings.copyright-notice;
+                        color: AppTheme.text-tertiary;
+                        font-size: 10px;
+                        horizontal-alignment: AppTheme.is-rtl ? right : left;
+                        overflow: elide;
+                    }
+                }
+
+                if !AppTheme.is-rtl : Rectangle {
+                    MiesAdaptiveActionButton {
+                        y: (parent.height - self.height) / 2;
+                        icon-commands: AppIcons.log-out;
+                        label: AppStrings.exit;
+                        show-label: AppState.show-button-labels;
+                        show-icon: root.show-icons;
+                        button-height: 36px;
+                        icon-size: 18px;
+                        surface-background: true;
+                        clicked => { AppState.exit-app(); }
+                    }
+                }
+            }
+        }
+    }
+}
