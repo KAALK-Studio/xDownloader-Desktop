@@ -121,7 +121,6 @@ jobs:
         with:
           name: build-${{ matrix.platform_name }}
           path: dist/
-          archive: false
 
   release:
     name: Publish GitHub Release
