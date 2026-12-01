@@ -488,7 +488,7 @@ export component MiesMultiLineTextField inherits Rectangle {
 
         Flickable {
             horizontal-stretch: 1;
-            viewport-height: Math.max(self.height, input.preferred-height);
+            content-height: Math.max(self.height, input.preferred-height);
 
             if root.text == "" : Text {
                 width: parent.width;
