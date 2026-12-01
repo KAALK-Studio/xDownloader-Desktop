@@ -1,0 +1,50 @@
+export struct DownloadRowData {
+    id: string,
+    file-name: string,
+    source-host: string,
+    source-url: string,
+    save-path: string,
+    source-type: int,       // 0 = Http, 1 = Torrent, 2 = Magnet
+    source-type-label: string,
+    status: int,            // 0 = Downloading, 1 = Paused, 2 = Stopped, 3 = Queued, 4 = Completed, 5 = Failed
+    status-label: string,
+    downloaded-label: string,
+    total-label: string,
+    progress: float,
+    percent-label: string,
+    speed-label: string,
+    eta-label: string,
+    transfer-summary: string,
+    grid-status-summary: string,
+    segments: int,
+    is-seeding: bool,
+    force-started: bool,
+    status-note: string,
+    selected: bool,
+    is-torrent-or-magnet: bool,
+    icon-kind: int,         // 0 = Package, 1 = Magnet, 2 = Torrent, 3 = Archive, 4 = Video, 5 = Text
+}
+
+export struct TorrentTreeRowData {
+    id: string,
+    is-folder: bool,
+    folder-path: string,
+    name: string,
+    depth: int,
+    selected: bool,
+    indeterminate: bool,
+    size-or-count-label: string,
+}
+
+export struct StagedTorrentData {
+    key: string,
+    title: string,
+    tracker-summary: string,
+    total-size-label: string,
+    is-magnet: bool,
+    is-fetching: bool,
+    metadata-error: string,
+    selected-summary: string,
+    has-files: bool,
+    files: [TorrentTreeRowData],
+}
