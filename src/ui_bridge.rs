@@ -2518,7 +2518,7 @@ fn sync_all(window: &MainWindow, tray: &AppTray, state: &Arc<Mutex<BridgeState>>
         }
     }
 
-    let settings = &g.settings;
+    let settings = g.settings.clone();
     let strings = strings_for(settings.language);
     let system_dark = window.get_system_is_dark();
     let is_dark = match settings.theme_mode {
@@ -2689,7 +2689,7 @@ fn sync_all(window: &MainWindow, tray: &AppTray, state: &Arc<Mutex<BridgeState>>
     app_state.set_status_has_limit(settings.speed_limiter_enabled);
 
     // Filter + Sort visible list
-    let visible = compute_visible_items(&snap, settings, &g.search_query);
+    let visible = compute_visible_items(&snap, &settings, &g.search_query);
     let visible_rows: Vec<DownloadRowData> = visible
         .iter()
         .map(|item| to_slint_row(item, g.selected_ids.contains(&item.id), strings))
