@@ -1,0 +1,474 @@
+import "../assets/fonts/vazirmatn_regular.ttf";
+import "../assets/fonts/vazirmatn_medium.ttf";
+import "../assets/fonts/vazirmatn_semibold.ttf";
+import "../assets/fonts/vazirmatn_bold.ttf";
+
+import { DownloadRowData, StagedTorrentData, TorrentTreeRowData } from "types.slint";
+
+export global AppTheme {
+    in-out property <bool> is-dark: true;
+    in-out property <int> accent-index: 1; // 1 = Muted Blue
+    in-out property <bool> is-rtl: false;
+
+    out property <string> font-family: is-rtl ? "Vazirmatn" : "";
+
+    // Accent palette base colors (dark) and light-action colors
+    out property <[color]> accent-dark-colors: [
+        #829a86, // 0 Sage Green
+        #718da8, // 1 Muted Blue
+        #b98270, // 2 Terracotta
+        #92966b, // 3 Olive
+        #9387a8, // 4 Lavender
+        #659a96, // 5 Muted Teal
+        #b98591, // 6 Dusty Rose
+        #b39360, // 7 Soft Amber
+    ];
+
+    out property <[color]> accent-light-colors: [
+        #637b67, // 0 Sage Green
+        #56728d, // 1 Muted Blue
+        #9c6655, // 2 Terracotta
+        #73774e, // 3 Olive
+        #75698a, // 4 Lavender
+        #4b7d79, // 5 Muted Teal
+        #9a6874, // 6 Dusty Rose
+        #937544, // 7 Soft Amber
+    ];
+
+    out property <color> background: is-dark ? #292a29 : #e7e7e5;
+    out property <color> surface: is-dark ? #323332 : #eeeeec;
+    out property <color> surface-elevated: is-dark ? #3b3c3a : #f3f3f1;
+    out property <color> text-primary: is-dark ? #e4e4e0 : #333331;
+    out property <color> text-secondary: is-dark ? #b0b0aa : #686865;
+    out property <color> text-tertiary: is-dark ? #8d8d87 : #8a8a86;
+    out property <color> border: is-dark ? #555651 : #c9c9c5;
+    out property <color> divider: is-dark ? #41423f : #d8d8d4;
+    out property <color> disabled: is-dark ? #666760 : #b8b8b3;
+    out property <color> icon-primary: is-dark ? #d0d0ca : #555550;
+    out property <color> icon-secondary: is-dark ? #a2a29b : #858580;
+
+    out property <color> accent: is-dark ? accent-dark-colors[accent-index] : accent-light-colors[accent-index];
+    out property <color> accent-container: is-dark ? accent.with-alpha(0.20) : accent.with-alpha(0.16);
+    out property <color> on-accent: is-dark ? #292a29 : #f3f3f1;
+    out property <color> selected-surface: is-dark ? accent.with-alpha(0.12) : accent.with-alpha(0.10);
+
+    out property <color> chart-app-blue: is-dark ? #6da8d6 : #4f8cc2;
+    out property <color> chart-system-green: is-dark ? #72b588 : #539b6d;
+
+    // Geometry & spacing tokens
+    out property <length> border-width: 1px;
+    out property <length> radius-small: 4px;
+    out property <length> radius-button: 6px;
+    out property <length> radius-input: 6px;
+    out property <length> radius-card: 8px;
+    out property <length> radius-dialog: 9px;
+    out property <length> radius-panel: 9px;
+
+    out property <length> space-1: 4px;
+    out property <length> space-2: 8px;
+    out property <length> space-3: 12px;
+    out property <length> space-4: 16px;
+    out property <length> space-5: 20px;
+    out property <length> space-6: 24px;
+    out property <length> status-bar-height: 50px;
+}
+
+export global AppStrings {
+    in-out property <string> app-name: "xDownloader";
+    in-out property <string> menu-brand-title: "xDownloader";
+    in-out property <string> version-label: "v1.0.0";
+    in-out property <string> app-subtitle: "Options:";
+    in-out property <string> downloads-title: "Downloads";
+    in-out property <string> selected-count-suffix: "Selected";
+    in-out property <string> items-label: "items";
+    in-out property <string> select-all: "Select All";
+    in-out property <string> clear: "Clear";
+    in-out property <string> no-matching-downloads: "No matching downloads";
+    in-out property <string> empty-subtitle: "Adjust your status filter or add links, torrents, or magnets.";
+    in-out property <string> show-all-downloads: "Show All Downloads";
+    in-out property <string> search-placeholder: "Filter by file name, host, or link type...";
+    in-out property <string> tab-download: "Download";
+    in-out property <string> tab-queue: "Queue";
+    in-out property <string> tab-view: "View";
+    in-out property <string> add: "Add";
+    in-out property <string> add-links-desc: "Add URLs, torrents, or magnets";
+    in-out property <string> export-label: "Export";
+    in-out property <string> export-desc: "Export queue list";
+    in-out property <string> location: "Location";
+    in-out property <string> location-desc: "Change location";
+    in-out property <string> redownload: "Redownload";
+    in-out property <string> recheck: "Recheck";
+    in-out property <string> trackers: "Trackers";
+    in-out property <string> remove: "Remove";
+    in-out property <string> delete-files: "Delete + Files";
+    in-out property <string> start: "Start";
+    in-out property <string> force-start: "Force Start";
+    in-out property <string> pause: "Pause";
+    in-out property <string> stop: "Stop";
+    in-out property <string> start-all: "Start All";
+    in-out property <string> stop-all: "Stop All";
+    in-out property <string> order: "Order";
+    in-out property <string> filter: "Filter";
+    in-out property <string> sort: "Sort";
+    in-out property <string> search: "Search";
+    in-out property <string> list-view: "List";
+    in-out property <string> grid-view: "Grid";
+    in-out property <string> reset: "Reset";
+    in-out property <string> filter-all: "All";
+    in-out property <string> filter-active: "Active";
+    in-out property <string> filter-paused: "Paused";
+    in-out property <string> filter-completed: "Completed";
+    in-out property <string> filter-failed: "Failed";
+    in-out property <string> sort-order-added: "Order Added";
+    in-out property <string> sort-name: "Name";
+    in-out property <string> sort-size: "Size";
+    in-out property <string> sort-type: "Type";
+    in-out property <string> sort-progress: "Progress";
+    in-out property <string> details: "Details";
+    in-out property <string> retry: "Retry";
+    in-out property <string> start-seeding: "Start Seeding";
+    in-out property <string> stop-seeding: "Stop Seeding";
+    in-out property <string> set-location: "Set Location";
+    in-out property <string> open-folder: "Open Folder";
+    in-out property <string> force-recheck: "Force Recheck";
+    in-out property <string> edit-trackers: "Edit Trackers";
+    in-out property <string> move-to-top: "Move to Top";
+    in-out property <string> move-to-bottom: "Move to Bottom";
+    in-out property <string> select: "Select";
+    in-out property <string> deselect: "Deselect";
+    in-out property <string> seeding: "Seeding";
+    in-out property <string> settings: "Settings";
+    in-out property <string> appearance: "Interface";
+    in-out property <string> scheduler: "Scheduler";
+    in-out property <string> speed-limiter: "Speed Limiter";
+    in-out property <string> speed-monitor: "Speed Monitor";
+    in-out property <string> speed-avg-window: "8s avg / 0.5s";
+    in-out property <string> speed-scale-label: "Scale";
+    in-out property <string> download-folder: "Download Folder";
+    in-out property <string> browse: "Browse";
+    in-out property <string> auto-start-queue: "Auto-start queued items";
+    in-out property <string> minimize-to-tray: "Minimize to system tray on close";
+    in-out property <string> language-label: "Language";
+    in-out property <string> show-ribbon: "Show Ribbon";
+    in-out property <string> expand-ribbon-label: "Expand Ribbon Bar";
+    in-out property <string> auto-hide-ribbon: "Auto-hide Ribbon";
+    in-out property <string> show-status-bar: "Show Status Bar";
+    in-out property <string> show-button-labels: "Show Button Labels";
+    in-out property <string> show-button-icons: "Show Button Icons";
+    in-out property <string> segments: "Segments";
+    in-out property <string> parallel-slots: "Parallel Slots";
+    in-out property <string> theme-label: "Theme";
+    in-out property <string> theme-system: "System";
+    in-out property <string> theme-light: "Light";
+    in-out property <string> theme-dark: "Dark";
+    in-out property <string> accent-color: "Accent Color";
+    in-out property <string> accent-label-text: "Muted Blue";
+    in-out property <string> start-time: "Start Time";
+    in-out property <string> end-time: "End Time";
+    in-out property <string> download-label: "Download";
+    in-out property <string> upload-label: "Upload";
+    in-out property <string> cap-label: "Cap";
+    in-out property <string> exit: "Exit";
+    in-out property <string> developed-by-prefix: "Developed by ";
+    in-out property <string> studio-name: "Hoorband";
+    in-out property <string> copyright-notice: "\u{00A9} 2026 Hoorband. All rights reserved.";
+    in-out property <string> status-count-text: "0 active \u{00B7} 0 total";
+    in-out property <string> status-dl-speed: "0 B/s";
+    in-out property <string> status-ul-speed: "0 B/s";
+    in-out property <string> status-sched-text: "No schedule";
+    in-out property <string> status-limit-text: "Limit: Unlimited";
+    in-out property <string> add-downloads-title: "Add Downloads";
+    in-out property <string> add-downloads-subtitle: "HTTP/HTTPS URLs, .torrent files, and magnet links";
+    in-out property <string> links-field-label: "Links (mixed URLs, magnets, torrents)";
+    in-out property <string> links-placeholder: "https://example.org/archive.tar.zst\nmagnet:?xt=urn:btih:...\nhttps://mirror.org/distro.torrent";
+    in-out property <string> paste: "Paste";
+    in-out property <string> torrent: "Torrent";
+    in-out property <string> import-file: "Import File";
+    in-out property <string> queue-action: "Queue";
+    in-out property <string> close: "Close";
+    in-out property <string> cancel: "Cancel";
+    in-out property <string> apply: "Apply";
+    in-out property <string> save: "Save";
+    in-out property <string> done: "Done";
+    in-out property <string> copy-all: "Copy All";
+    in-out property <string> segments-per-file: "Segments per file";
+    in-out property <string> host-label: "Host";
+    in-out property <string> save-path-label: "Save Path";
+    in-out property <string> source-label: "Source";
+    in-out property <string> note-label: "Note";
+    in-out property <string> trackers-label: "Trackers";
+    in-out property <string> files-label: "Files";
+    in-out property <string> select-none: "Select None";
+    in-out property <string> invert: "Invert";
+    in-out property <string> change-location-title: "Change Location";
+    in-out property <string> folder-path-label: "Folder Path";
+    in-out property <string> browse-device-folder: "Browse Device Folder";
+    in-out property <string> edit-trackers-title: "Edit Trackers";
+    in-out property <string> edit-trackers-subtitle: "One tracker announce URL per line";
+    in-out property <string> announce-urls-label: "Announce URLs";
+    in-out property <string> delete-files-title: "Delete Download + Files";
+    in-out property <string> delete-files-subtitle: "Permanent removal from queue and storage";
+    in-out property <string> export-queue-title: "Export Queue List";
+    in-out property <string> queue-empty: "Queue is empty";
+    in-out property <string> fetching-metadata: "Fetching magnet metadata & trackers...";
+    in-out property <string> metadata-unavailable: "Metadata timed out. Check connection or retry.";
+    in-out property <string> queued-torrents-header: "Torrent / Magnet Contents";
+    in-out property <string> http-username-label: "Username";
+    in-out property <string> http-username-placeholder: "Enter username";
+    in-out property <string> http-password-label: "Password";
+    in-out property <string> http-password-placeholder: "Enter password";
+    in-out property <string> http-auth-wrong-credentials: "Incorrect username or password. Please try again.";
+    in-out property <string> http-sign-in-download: "Sign In & Download";
+    in-out property <string> unsafe-redirect-title: "Insecure Redirect Warning";
+    in-out property <string> unsafe-redirect-subtitle: "HTTPS to HTTP downgrade detected";
+    in-out property <string> unsafe-redirect-description: "This download is redirecting you from an encrypted HTTPS connection to an unencrypted HTTP path. Do you want to continue anyway?";
+    in-out property <string> unsafe-redirect-from-label: "From";
+    in-out property <string> unsafe-redirect-to-label: "To";
+    in-out property <string> untrusted-ssl-title: "Certificate Verification Warning";
+    in-out property <string> untrusted-ssl-subtitle: "Could not verify server certificate";
+    in-out property <string> untrusted-ssl-description: "This server's SSL/TLS certificate could not be verified automatically. Continue only if you trust this source.";
+    in-out property <string> ssl-reason-label: "Issue";
+    in-out property <string> ssl-issuer-label: "Issuer";
+    in-out property <string> ssl-fingerprint-label: "SHA-256";
+    in-out property <string> continue-anyway: "Continue Anyway";
+}
+
+export global AppState {
+    // Menu & shell state
+    in-out property <int> expanded-menu-section: 0; // -1 none, 0 settings, 1 appearance, 2 scheduler, 3 speed-limiter, 4 speed-monitor
+    in-out property <int> active-ribbon-tab: 0;    // 0 download, 1 queue, 2 view
+    in-out property <int> ribbon-state: 1;         // 0 collapsed, 1 expanded, 2 pinned
+    in-out property <bool> show-ribbon: true;
+    in-out property <bool> auto-hide-ribbon: false;
+    in-out property <bool> show-status-bar: true;
+    in-out property <bool> show-button-labels: false;
+    in-out property <bool> show-button-icons: true;
+    in-out property <bool> drawer-open: false;
+
+    // Settings
+    in-out property <int> theme-mode: 2;           // 0 system, 1 light, 2 dark
+    in-out property <int> language-index: 0;       // 0 english, 1 persian
+    in-out property <string> default-download-folder: "Downloads/xDownloader";
+    in-out property <bool> auto-start-queue: true;
+    in-out property <bool> minimize-to-tray: true;
+    in-out property <int> default-segments: 8;
+    in-out property <int> max-concurrent: 3;
+
+    // Scheduler
+    in-out property <bool> scheduler-enabled: false;
+    in-out property <string> schedule-start-formatted: "01:00";
+    in-out property <string> schedule-end-formatted: "07:00";
+
+    // Speed limiter
+    in-out property <bool> speed-limiter-enabled: false;
+    in-out property <int> download-limit-value: 2;
+    in-out property <int> download-limit-unit: 1;  // 0 KB/s, 1 MB/s
+    in-out property <int> upload-limit-value: 512;
+    in-out property <int> upload-limit-unit: 0;
+
+    // Speed monitor 8s rolling chart SVG paths (viewbox 240x80)
+    in-out property <string> speed-monitor-readout: "0 B/s / 0 B/s";
+    in-out property <string> speed-monitor-scale-text: "Scale: 128.0 KB/s";
+    in-out property <string> speed-dl-line-path: "";
+    in-out property <string> speed-dl-fill-path: "";
+    in-out property <string> speed-ul-line-path: "";
+    in-out property <string> speed-ul-fill-path: "";
+
+    // Status bar
+    in-out property <bool> status-has-active: false;
+    in-out property <bool> status-has-downloading: false;
+    in-out property <bool> status-has-uploading: false;
+    in-out property <bool> status-has-selection: false;
+    in-out property <bool> status-has-limit: false;
+
+    // Workspace state
+    in-out property <int> status-filter: 0;        // 0 all, 1 active, 2 paused, 3 completed, 4 failed
+    in-out property <int> sort-option: 0;          // 0 added, 1 name, 2 size, 3 type, 4 progress
+    in-out property <int> queue-order: 0;          // 0 added, 1 name, 2 size, 3 type
+    in-out property <int> layout-mode: 0;          // 0 list, 1 grid
+    in-out property <bool> search-active: false;
+    in-out property <string> search-query: "";
+    in-out property <string> workspace-header-title: "Downloads";
+    in-out property <string> workspace-header-meta: "0 items";
+    in-out property <bool> has-selection: false;
+    in-out property <bool> all-visible-selected: false;
+    in-out property <bool> has-torrent-selected: false;
+    in-out property <bool> ribbon-start-highlighted: false;
+    in-out property <bool> ribbon-force-highlighted: false;
+    in-out property <bool> ribbon-pause-highlighted: false;
+    in-out property <bool> ribbon-stop-highlighted: false;
+
+    in-out property <[DownloadRowData]> visible-items: [];
+
+    // Dialog states: 0 none, 1 add, 2 details, 3 location, 4 trackers, 5 delete-files, 6 export
+    in-out property <int> active-dialog: 0;
+
+    // Add dialog state
+    in-out property <string> add-links-draft: "";
+    in-out property <string> add-summary-text: "";
+    in-out property <int> add-detected-count: 0;
+    in-out property <int> add-segments-draft: 8;
+    in-out property <string> add-torrent-error: "";
+    in-out property <[StagedTorrentData]> staged-torrents: [];
+
+    // Item details dialog state
+    in-out property <string> details-id: "";
+    in-out property <string> details-title: "";
+    in-out property <string> details-subtitle: "";
+    in-out property <float> details-progress: 0.0;
+    in-out property <string> details-progress-left: "";
+    in-out property <string> details-progress-right: "0%";
+    in-out property <string> details-host: "";
+    in-out property <string> details-save-path: "";
+    in-out property <string> details-source-url: "";
+    in-out property <string> details-note: "";
+    in-out property <string> details-trackers-summary: "";
+    in-out property <string> details-trackers-list: "";
+    in-out property <int> details-segments: 8;
+    in-out property <int> details-status: 0;
+    in-out property <bool> details-is-seeding: false;
+    in-out property <bool> details-is-torrent-or-magnet: false;
+    in-out property <bool> details-fetching-metadata: false;
+    in-out property <string> details-metadata-error: "";
+    in-out property <string> details-files-header: "";
+    in-out property <string> details-files-size-label: "";
+    in-out property <[TorrentTreeRowData]> details-torrent-files: [];
+
+    // Change location, edit trackers, delete+files, export dialogs
+    in-out property <string> change-location-subtitle: "";
+    in-out property <string> change-location-draft: "";
+    in-out property <string> edit-trackers-draft: "";
+    in-out property <string> delete-files-prompt: "";
+    in-out property <string> export-subtitle: "";
+    in-out property <string> export-preview-text: "";
+
+    // Interactive HTTP prompt: 0 none, 1 auth, 2 insecure redirect, 3 untrusted ssl
+    in-out property <int> active-http-prompt-kind: 0;
+    in-out property <string> prompt-task-id: "";
+    in-out property <string> prompt-title: "";
+    in-out property <string> prompt-subtitle: "";
+    in-out property <string> prompt-file-name: "";
+    in-out property <string> prompt-host: "";
+    in-out property <string> prompt-realm: "";
+    in-out property <bool> prompt-wrong-credentials: false;
+    in-out property <string> prompt-username-draft: "";
+    in-out property <string> prompt-password-draft: "";
+    in-out property <string> prompt-from-url: "";
+    in-out property <string> prompt-to-url: "";
+    in-out property <string> prompt-ssl-reason: "";
+    in-out property <string> prompt-ssl-issuer: "";
+    in-out property <string> prompt-ssl-fingerprint: "";
+
+    // Callbacks handled by Rust ui_bridge
+    callback toggle-menu-section(int);
+    callback browse-default-folder();
+    callback toggle-auto-start(bool);
+    callback toggle-minimize-to-tray(bool);
+    callback adjust-default-segments(int);
+    callback adjust-max-concurrent(int);
+    callback select-language(int);
+    callback select-theme-mode(int);
+    callback select-accent(int);
+    callback toggle-show-ribbon(bool);
+    callback toggle-expand-ribbon(bool);
+    callback toggle-auto-hide-ribbon(bool);
+    callback toggle-show-status-bar(bool);
+    callback toggle-show-button-labels(bool);
+    callback toggle-show-button-icons(bool);
+    callback toggle-scheduler(bool);
+    callback adjust-schedule-start(int);
+    callback adjust-schedule-end(int);
+    callback toggle-speed-limiter(bool);
+    callback adjust-download-limit(int);
+    callback select-download-limit-unit(int);
+    callback adjust-upload-limit(int);
+    callback select-upload-limit-unit(int);
+    callback open-studio-website();
+    callback exit-app();
+
+    // Ribbon callbacks
+    callback select-ribbon-tab(int);
+    callback toggle-ribbon-pin();
+    callback toggle-ribbon-collapse();
+    callback open-dialog(int);
+    callback change-location-selected();
+    callback redownload-selected();
+    callback force-recheck-selected();
+    callback edit-trackers-selected();
+    callback remove-selected();
+    callback delete-files-selected();
+    callback start-selected();
+    callback force-start-selected();
+    callback pause-selected();
+    callback stop-selected();
+    callback start-all();
+    callback stop-all();
+    callback select-queue-order(int);
+    callback select-status-filter(int);
+    callback select-sort-option(int);
+    callback select-layout-mode(int);
+    callback toggle-search();
+    callback update-search-query(string);
+    callback refresh-queue();
+
+    // Workspace & item callbacks
+    callback workspace-interacted();
+    callback toggle-select-all-visible();
+    callback clear-selection();
+    callback click-item(string);
+    callback toggle-select-item(string);
+    callback enter-selection-item(string);
+    callback toggle-item-status(string);
+    callback pause-item(string);
+    callback stop-item(string);
+    callback force-start-item(string);
+    callback open-change-location-item(string);
+    callback open-item-folder(string);
+    callback redownload-item(string);
+    callback force-recheck-item(string);
+    callback open-edit-trackers-item(string);
+    callback move-item-top(string);
+    callback move-item-bottom(string);
+    callback move-item-up(string);
+    callback move-item-down(string);
+    callback remove-item(string);
+    callback delete-files-item(string);
+
+    // Dialog callbacks
+    callback dismiss-dialog();
+    callback update-add-links(string);
+    callback paste-add-links();
+    callback pick-torrent-file();
+    callback import-links-file();
+    callback adjust-add-segments(int);
+    callback confirm-add-downloads(bool);
+    callback remove-staged-torrent(string);
+    callback retry-staged-torrent(string);
+    callback toggle-staged-torrent-file(string, string);
+    callback toggle-staged-torrent-folder(string, string);
+    callback select-all-staged-files(string);
+    callback select-none-staged-files(string);
+    callback invert-staged-files(string);
+
+    callback retry-details-metadata(string);
+    callback adjust-details-segments(string, int);
+    callback toggle-details-torrent-file(string, string);
+    callback toggle-details-torrent-folder(string, string);
+    callback select-all-details-files(string);
+    callback select-none-details-files(string);
+    callback invert-details-files(string);
+
+    callback update-change-location-draft(string);
+    callback browse-change-location-folder();
+    callback confirm-change-location();
+    callback update-edit-trackers-draft(string);
+    callback confirm-edit-trackers();
+    callback confirm-delete-with-files();
+    callback copy-export-list();
+    callback save-export-list();
+
+    // HTTP Prompt callbacks
+    callback submit-http-auth(string, string, string);
+    callback approve-http-security(string);
+    callback dismiss-http-prompt(string);
+}
