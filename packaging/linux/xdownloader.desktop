@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=xDownloader
+Comment=Desktop download manager with multi-segment HTTP/HTTPS and BitTorrent/Magnet support
+Exec=xdownloader
+Terminal=false
+Categories=Network;FileTransfer;P2P;
+StartupNotify=true
